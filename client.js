@@ -73,7 +73,9 @@ window.__ModuleLoader__.load({
       unpinModel: 'Unpin: let synchronization remove this model when the catalog drops it.',
       pinnedBadge: 'Pinned',
       pinnedKept: 'Pinned, kept although no longer published',
-      exhaustionIn: 'At this pace, full in ~{h}h',
+      exhaustionSoon: 'At this pace, full in less than a minute',
+      exhaustionMinutes: 'At this pace, full in ~{n} min',
+      exhaustionHours: 'At this pace, full in ~{n}h',
       quotaHint: 'Read the current 5-hour rolling window and 7-day subscription quota.',
       refreshQuota: 'Refresh quota',
       refreshingQuota: 'Reading quota…',
@@ -135,6 +137,7 @@ window.__ModuleLoader__.load({
       discard: 'Discard changes',
       saved: 'Settings saved.',
       saveRejected: 'The profile refused this change. Reload the page and try again.',
+      pinConflict: 'Pin settings changed elsewhere. Check the current state and try again.',
       saveConflict: 'Settings changed elsewhere. Review your draft, then save again to overwrite these fields, or discard it.',
       staleResult: 'The previous result is retained and may be out of date.',
       loading: 'Loading settings…',
@@ -185,7 +188,9 @@ window.__ModuleLoader__.load({
       unpinModel: '解锁：同步时若线上目录已下架则移除此模型。',
       pinnedBadge: '已锁定',
       pinnedKept: '已锁定保留（线上已下架）',
-      exhaustionIn: '按当前速率约 {h} 小时后用尽',
+      exhaustionSoon: '按当前速率，不到 1 分钟就会用尽',
+      exhaustionMinutes: '按当前速率约 {n} 分钟后用尽',
+      exhaustionHours: '按当前速率约 {n} 小时后用尽',
       quotaHint: '读取当前 5 小时滚动窗口和 7 天订阅额度。',
       refreshQuota: '刷新额度',
       refreshingQuota: '正在读取额度…',
@@ -247,6 +252,7 @@ window.__ModuleLoader__.load({
       discard: '放弃修改',
       saved: '设置已保存。',
       saveRejected: 'profile 拒绝了这次修改，请刷新后重试。',
+      pinConflict: '锁定状态已在其他位置更新，请确认当前状态后重试。',
       saveConflict: '设置已在其他位置更新。请检查草稿；再次保存将覆盖这些字段，也可以选择放弃修改。',
       staleResult: '下面保留的是上一次结果，可能已经过期。',
       loading: '正在读取设置…',
@@ -719,7 +725,7 @@ window.__ModuleLoader__.load({
     function ModelSettingsPanel(props) {
       const { t } = props
       const [state, setState] = React.useState({
-        status: 'loading', models: [], draft: {}, error: null, saving: false, saved: false,
+        status: 'loading', models: [], draft: {}, error: null, conflict: false, saving: false, saved: false,
       })
       const mounted = React.useRef(true)
       const form = props.form
@@ -730,16 +736,21 @@ window.__ModuleLoader__.load({
       )
       const pinnedIds = new Set(Array.isArray(formSnap.value?.pinnedModels) ? formSnap.value.pinnedModels : [])
       const togglePin = async (id) => {
-        const next = pinnedIds.has(id) ? [...pinnedIds].filter(item => item !== id) : [...pinnedIds, id]
         const snapshot = form.getSnapshot()
         if (snapshot.status !== 'ready' || !snapshot.writable) return
+        // Decide the direction from the same snapshot that is written, so a pin
+        // change made elsewhere between render and click cannot invert it.
+        const pins = new Set(snapshot.value?.pinnedModels ?? [])
+        if (pins.has(id)) pins.delete(id)
+        else pins.add(id)
         try {
-          const accepted = await form.mutate([{ op: 'set', path: ['pinnedModels'], value: next }], snapshot.revision)
-          if (!accepted) setState(previous => ({ ...previous, error: t('saveConflict'), saved: false }))
+          const accepted = await form.mutate([{ op: 'set', path: ['pinnedModels'], value: [...pins] }], snapshot.revision)
+          setState(previous => ({ ...previous, error: accepted ? null : t('pinConflict'), conflict: !accepted, saved: false }))
         } catch (error) {
           setState(previous => ({
             ...previous,
             error: error instanceof Error ? error.message : String(error),
+            conflict: false,
           }))
         }
       }
@@ -748,12 +759,13 @@ window.__ModuleLoader__.load({
         try {
           const result = await props.models()
           if (!mounted.current) return
-          setState({ status: 'ready', models: result.models, draft: {}, error: null, saving: false, saved: false })
+          setState({ status: 'ready', models: result.models, draft: {}, error: null, conflict: false, saving: false, saved: false })
         } catch (error) {
           if (!mounted.current) return
           setState(previous => ({
             ...previous, status: 'ready',
             error: error instanceof Error ? error.message : String(error),
+            conflict: false,
           }))
         }
       }
@@ -796,7 +808,7 @@ window.__ModuleLoader__.load({
             }
             const value = Number(raw)
             if (!Number.isInteger(value) || value <= 0) {
-              setState(previous => ({ ...previous, error: t('capsInvalid'), saved: false }))
+              setState(previous => ({ ...previous, error: t('capsInvalid'), conflict: false, saved: false }))
               return
             }
             entry[field] = value
@@ -811,12 +823,13 @@ window.__ModuleLoader__.load({
         try {
           const result = await props.saveModels({ models })
           if (!mounted.current) return
-          setState({ status: 'ready', models: result.models, draft: {}, error: null, saving: false, saved: true })
+          setState({ status: 'ready', models: result.models, draft: {}, error: null, conflict: false, saving: false, saved: true })
         } catch (error) {
           if (!mounted.current) return
           setState(previous => ({
             ...previous, saving: false,
             error: error instanceof Error ? error.message : String(error),
+            conflict: false,
           }))
         }
       }
@@ -836,7 +849,7 @@ window.__ModuleLoader__.load({
           h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
             t(state.saving ? 'savingCaps' : 'saveCaps')),
           h(Button, { type: 'button', disabled: disabled, onClick: () => { void load() } }, t('capsReload'))),
-        state.error ? h('p', { role: 'alert', style: styles.error }, `${t('operationFailed')}: ${state.error}`) : null,
+        state.error ? h('p', { role: 'alert', style: styles.error }, state.conflict ? state.error : `${t('operationFailed')}: ${state.error}`) : null,
         state.saved ? h('p', { style: styles.status }, t('capsSaved')) : null,
         state.status === 'loading' ? h('p', { style: styles.status }, t('loading'))
           : state.models.length === 0
@@ -904,6 +917,12 @@ window.__ModuleLoader__.load({
       }))
     }
 
+    function exhaustionText(t, hours) {
+      if (hours < 1 / 60) return t('exhaustionSoon')
+      if (hours < 1) return t('exhaustionMinutes').replace('{n}', String(Math.round(hours * 60)))
+      return t('exhaustionHours').replace('{n}', String(Math.round(hours)))
+    }
+
     function QuotaWindow({ t, label, value, getLocale, spark, exhaustionHours }) {
       const now = useNow()
       const percent = Math.max(0, Math.min(100, value.usedPercent))
@@ -919,7 +938,7 @@ window.__ModuleLoader__.load({
         }, h('div', { style: { ...styles.progressFill, width: `${percent}%` } })),
         h(Sparkline, { points: spark, label }),
         exhaustionHours === null || exhaustionHours === undefined ? null
-          : h('p', { style: styles.hint }, t('exhaustionIn').replace('{h}', String(Math.round(exhaustionHours)))),
+          : h('p', { style: styles.hint }, exhaustionText(t, exhaustionHours)),
         h('p', { style: styles.hint }, `${t('resetsAt')}: ${resetsAt}${countdown === '' ? '' : ` (${countdown})`}`))
     }
 

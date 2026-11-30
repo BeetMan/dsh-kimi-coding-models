@@ -477,7 +477,6 @@ function formatReport(value) {
       : 'Wrote the live catalog into the route configuration.')
     lines.push('The model selector now offers every model above.')
     if (value.removed.length > 0) lines.push(`Dropped (no longer published): ${value.removed.join(', ')}`)
-    if (value.pinnedKept.length > 0) lines.push(`Pinned, kept although no longer published: ${value.pinnedKept.join(', ')}`)
   } else {
     if (value.added.length > 0) lines.push(`Not served yet: ${value.added.join(', ')}`)
     if (value.removed.length > 0) lines.push(`Configured or served but no longer published: ${value.removed.join(', ')}`)
@@ -489,6 +488,7 @@ function formatReport(value) {
         : 'The route already matches the live catalog.')
     }
   }
+  if (value.pinnedKept.length > 0) lines.push(`Pinned, kept although no longer published: ${value.pinnedKept.join(', ')}`)
   return lines.join('\n')
 }
 
@@ -507,6 +507,12 @@ const QUOTA_WINDOW_SCHEMA = {
   },
 }
 
+function exhaustionDuration(hours) {
+  if (hours < 1 / 60) return 'less than a minute'
+  if (hours < 1) return `~${Math.round(hours * 60)} min`
+  return `~${Math.round(hours)}h`
+}
+
 /** Model-facing quota report. */
 function formatUsageReport(value) {
   const format = (label, window) => `${label}: ${window.usedPercent.toFixed(1)}% used, `
@@ -517,10 +523,10 @@ function formatUsageReport(value) {
     `Checked ${value.checkedAt}`,
   ]
   if (value.trend?.rollingHoursToExhaustion != null) {
-    lines.push(`At the current pace the 5-hour window fills in ~${Math.round(value.trend.rollingHoursToExhaustion)}h.`)
+    lines.push(`At the current pace the 5-hour window fills in ${exhaustionDuration(value.trend.rollingHoursToExhaustion)}.`)
   }
   if (value.trend?.weeklyHoursToExhaustion != null) {
-    lines.push(`At the current pace the 7-day window fills in ~${Math.round(value.trend.weeklyHoursToExhaustion)}h.`)
+    lines.push(`At the current pace the 7-day window fills in ${exhaustionDuration(value.trend.weeklyHoursToExhaustion)}.`)
   }
   if (value.membership !== undefined) lines.push(`Membership: ${value.membership}`)
   return lines.join('\n')
@@ -697,6 +703,7 @@ export function apply(ctx, config) {
     })
   }
   const usage = async (force, signal) => {
+    signal?.throwIfAborted()
     const cfg = current()
     const key = JSON.stringify([cfg.usageEndpoint, cfg.apiKeyEnv])
     if (!force) {

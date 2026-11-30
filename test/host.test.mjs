@@ -94,6 +94,12 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
   }
   const initial = profile
 
+  const cancelled = AbortSignal.abort(new Error('quota read cancelled'))
+  for (const force of [false, true]) {
+    await assert.rejects(tools.get('kimi_coding_usage').execute({ force }, { signal: cancelled }), /quota read cancelled/)
+  }
+  assert.equal(request.mock.callCount(), 0)
+
   for (const address of ['http://192.168.1.20', 'http://127.0.0.1.example', 'file:///tmp/catalog']) {
     const endpoints = { ...config }
     config.endpoint = config.usageEndpoint = address
@@ -241,6 +247,15 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
     }
   }
 
+  const quota = await usage({ force: true })
+  for (const [hours, duration] of [[1 / 120, 'less than a minute'], [1 / 60, '~1 min'], [1 / 3, '~20 min'], [1, '~1h']]) {
+    const trend = { rollingHoursToExhaustion: hours, weeklyHoursToExhaustion: hours }
+    const [report] = tools.get('kimi_coding_usage').output.render({}, { ...quota, trend })
+    for (const label of ['5-hour', '7-day']) {
+      assert.ok(report.text.includes(`the ${label} window fills in ${duration}.`))
+    }
+  }
+
   // A same-millisecond reading replaces the curve endpoint.
   {
     const R = '2026-11-24T12:00:00.000Z'
@@ -272,6 +287,10 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
   assert.equal(pinnedResult.applied, true)
   assert.deepEqual(pinnedResult.pinnedKept, ['local'])
   assert.deepEqual(profile.providers['kimi-coding'].models.map(model => model.id), ['k3', 'local'])
+  const pinnedPreview = await catalog({})
+  assert.equal(pinnedPreview.applied, false)
+  const [report] = tools.get('kimi_coding_models').output.render({}, pinnedPreview)
+  assert.match(report.text, /Pinned, kept although no longer published: local/)
   // A stale confirmation from before the pin change no longer writes.
   const staleAfterPin = await ui(pinnedResult.syncToken)
   assert.equal(staleAfterPin.confirmationStale, true)
