@@ -185,7 +185,7 @@ kimi_coding_model_settings({})
 Set or clear one model's limits (a null field restores catalog inheritance):
 
 ```text
-kimi_coding_model_settings({ models: [{ id: "k3.1-pro", contextWindow: 1048576, maxTokens: 1048576 }] })
+kimi_coding_model_settings({ models: [{ id: "k3.1-pro", contextWindow: 1048576, maxTokens: 131072 }] })
 ```
 
 Existing route entries keep their configured fields. Their display names are normalized to a
@@ -201,10 +201,13 @@ input modalities, reasoning efforts, and Kimi's OpenAI Chat Completions compatib
   stops publishing is removed on the next sync.
 - The live listing discloses no output cap. For the models known to this plugin version, a newly
   discovered entry therefore starts from the limits published by `@earendil-works/pi-ai` 1.6.0:
-  `k3` and `k3.1-pro*` use a `1048576` context and output ceiling, `k3-256k` uses `262144`, and
-  `kimi-for-coding*` uses a `32768` output cap. Kimi's documented `max_completion_tokens` default
-  is `131072` with a `1048576` maximum; the default token field below remains the fallback for an
-  unknown family.
+  `k3`, `k3-256k`, `k3.1-pro`, and `k3.1-pro-highspeed` use a `1048576` or `262144` context window
+  with a `131072` output cap, and `kimi-for-coding*` uses a `32768` output cap. Kimi documents
+  `max_completion_tokens` as `131072` by default with a `1048576` maximum; the cap stays at the
+  default, never the maximum, because DSH compaction reserves the completion cap inside the
+  context window and a cap that fills the window leaves no message budget. Synchronization repairs
+  a preserved entry whose explicit cap fills its window, and a per-model save refuses such a cap.
+  The default token field below remains the fallback for an unknown family.
 - A model configured as a bare `{ id }` entry inherits the installed catalog's context window
   and output cap until **Model limits** writes explicit values. The per-model editor lists only
   models already present in the route; synchronize the live catalog first to add a missing model.

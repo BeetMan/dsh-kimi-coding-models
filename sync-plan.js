@@ -12,6 +12,43 @@ const KIMI_COMPAT = {
   requiresReasoningContentOnAssistantMessages: true,
 }
 
+/** Positive whole number, or undefined for anything else. */
+function positiveInt(value) {
+  return Number.isInteger(value) && value > 0 ? value : undefined
+}
+
+/**
+ * An output cap that still leaves DSH compaction a message budget.
+ *
+ * DSH reserves a model's completion cap inside its context window, so a cap at
+ * or above the window leaves nothing for messages and model switching fails
+ * with "reserves ... leaving no message budget". Kimi's documented
+ * `max_completion_tokens` default is the intended fallback, never the ceiling.
+ */
+function usableOutputCap(contextWindow, maxTokens, fallbackMaxTokens) {
+  const context = positiveInt(contextWindow)
+  const cap = positiveInt(maxTokens)
+  if (context === undefined) return cap ?? positiveInt(fallbackMaxTokens)
+  if (cap !== undefined && cap < context) return cap
+  const fallback = positiveInt(fallbackMaxTokens)
+  return fallback !== undefined && fallback < context ? fallback : undefined
+}
+
+/** Repair a preserved entry whose explicit output cap consumes the whole context. */
+function repairOutputCap(entry, liveModel, config) {
+  if (!Object.hasOwn(entry, 'maxTokens')) return false
+  const limits = limitsOf(liveModel.id)
+  const contextWindow = positiveInt(entry.contextWindow)
+    ?? positiveInt(liveModel.contextWindow)
+    ?? limits?.contextWindow
+    ?? DEFAULT_CONTEXT_WINDOW
+  const maxTokens = usableOutputCap(contextWindow, entry.maxTokens, limits?.maxTokens ?? config.defaultMaxTokens)
+  if (maxTokens === entry.maxTokens) return false
+  if (maxTokens === undefined) delete entry.maxTokens
+  else entry.maxTokens = maxTokens
+  return true
+}
+
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical)
   if (value !== null && typeof value === 'object') {
@@ -65,6 +102,13 @@ export function applyModelSettings(route, settings) {
       if (setting[field] === null) delete model[field]
       else model[field] = setting[field]
     }
+    // DSH compaction reserves the output cap inside the context window; a cap
+    // that fills the window makes the model unusable, so refuse to store it.
+    const contextWindow = positiveInt(model.contextWindow) ?? limitsOf(setting.id)?.contextWindow
+    const maxTokens = positiveInt(model.maxTokens)
+    if (maxTokens !== undefined && contextWindow !== undefined && maxTokens >= contextWindow) {
+      throw new Error(`the output cap for ${setting.id} must stay below its ${contextWindow}-token context window`)
+    }
   }
   return next
 }
@@ -82,22 +126,26 @@ export function createSyncPlan(live, currentRoute, served, config) {
   }
   const servedSet = new Set(served)
   const pinned = new Set(Array.isArray(config.pinnedModels) ? config.pinnedModels : [])
+  let repaired = false
   const models = live.map((model) => {
     const kept = written.get(model.id)
     if (kept !== undefined) {
-      if (typeof kept.name === 'string' && kept.name !== model.name) return { ...kept, name: model.name }
-      return kept
+      const next = typeof kept.name === 'string' && kept.name !== model.name ? { ...kept, name: model.name } : { ...kept }
+      if (repairOutputCap(next, model, config)) repaired = true
+      return next
     }
     if (servedSet.has(model.id)) return { id: model.id }
     const limits = limitsOf(model.id)
+    const contextWindow = model.contextWindow ?? limits?.contextWindow ?? DEFAULT_CONTEXT_WINDOW
     const entry = {
       id: model.id,
       name: model.name,
-      contextWindow: model.contextWindow ?? limits?.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
-      maxTokens: model.maxTokens ?? limits?.maxTokens ?? config.defaultMaxTokens,
+      contextWindow,
+      maxTokens: usableOutputCap(contextWindow, model.maxTokens ?? limits?.maxTokens, config.defaultMaxTokens),
       input: model.input,
       compat: { ...KIMI_COMPAT },
     }
+    if (entry.maxTokens === undefined) delete entry.maxTokens
     if (model.efforts !== undefined) entry.reasoningEfforts = model.efforts
     return entry
   })
@@ -120,7 +168,7 @@ export function createSyncPlan(live, currentRoute, served, config) {
   const unchanged = existing !== undefined
     && existing.length === models.length
     && existing.every((entry, index) => entry?.id === models[index]?.id && entry?.name === models[index]?.name)
-  const changed = added.length > 0 || removed.length > 0 || (existing !== undefined && !unchanged)
+  const changed = added.length > 0 || removed.length > 0 || repaired || (existing !== undefined && !unchanged)
   const route = structuredClone({
     ...(currentRoute ?? {}),
     apiKeyEnv: typeof currentRoute?.apiKeyEnv === 'string' ? currentRoute.apiKeyEnv : config.apiKeyEnv,

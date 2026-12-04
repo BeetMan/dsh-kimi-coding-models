@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyModelSettings, applySyncPlanToConfig, createSyncPlan, isSyncConfirmationCurrent, syncValueFingerprint } from '../sync-plan.js'
+import { limitsOf } from '../kimi-limits.js'
 import { parseSyncResult, REMOTE } from '../remote.js'
 
 const config = {
@@ -59,9 +60,27 @@ test('new models use the pi-ai limits snapshot while existing capacities survive
   const route = { models: [{ id: 'k3', name: 'K3', maxTokens: 131072 }] }
   const plan = createSyncPlan(live, route, ['k3'], config)
   assert.equal(plan.route.models[0].maxTokens, 131072)
-  assert.equal(plan.route.models[1].maxTokens, 1048576)
+  assert.equal(plan.route.models[1].maxTokens, 131072)
   assert.equal(plan.route.models[1].contextWindow, 1048576)
   assert.equal(plan.route.models[1].name, 'Kimi K3.1 Pro')
+})
+
+test('every snapshot output cap leaves compaction a message budget', () => {
+  for (const id of ['k3', 'k3-256k', 'k3.1-pro', 'k3.1-pro-highspeed', 'kimi-for-coding', 'kimi-for-coding-highspeed']) {
+    const limits = limitsOf(id)
+    assert.ok(limits.maxTokens < limits.contextWindow, `${id} output cap must stay below its context window`)
+  }
+})
+
+test('a preserved entry whose output cap fills the context window is repaired', () => {
+  const route = {
+    api: 'openai-completions',
+    models: [{ id: 'k3.1-pro', name: 'Kimi K3.1 Pro', contextWindow: 1048576, maxTokens: 1048576 }],
+  }
+  const plan = createSyncPlan(live, route, ['k3'], config)
+  assert.equal(plan.route.models[1].maxTokens, 131072)
+  assert.equal(plan.route.models[1].contextWindow, 1048576)
+  assert.equal(plan.changed, true)
 })
 
 test('an unknown model falls back to the configured output cap', () => {
@@ -80,20 +99,28 @@ test('per-model limits are written only to the matching entries', () => {
     ],
   }
   const next = applyModelSettings(route, [
-    { id: 'k3', contextWindow: 1048576, maxTokens: 1048576 },
-    { id: 'k3.1-pro', maxTokens: 1048576 },
+    { id: 'k3', contextWindow: 1048576, maxTokens: 131072 },
+    { id: 'k3.1-pro', maxTokens: 131072 },
   ])
   assert.deepEqual(next.models, [
-    { id: 'k3', name: 'Kimi K3', contextWindow: 1048576, maxTokens: 1048576 },
-    { id: 'k3.1-pro', name: 'Kimi K3.1 Pro', maxTokens: 1048576, contextWindow: 1048576 },
+    { id: 'k3', name: 'Kimi K3', contextWindow: 1048576, maxTokens: 131072 },
+    { id: 'k3.1-pro', name: 'Kimi K3.1 Pro', maxTokens: 131072, contextWindow: 1048576 },
   ])
   assert.equal(route.models[0].maxTokens, undefined)
 })
 
+test('an output cap that fills the context window is refused', () => {
+  const route = { models: [{ id: 'k3.1-pro', name: 'Kimi K3.1 Pro', contextWindow: 1048576 }] }
+  assert.throws(
+    () => applyModelSettings(route, [{ id: 'k3.1-pro', maxTokens: 1048576 }]),
+    /must stay below its 1048576-token context window/,
+  )
+})
+
 test('a null limit restores inheritance and unknown ids are rejected', () => {
-  const route = { models: [{ id: 'k3', name: 'K3', maxTokens: 1048576, contextWindow: 1048576 }] }
+  const route = { models: [{ id: 'k3', name: 'K3', maxTokens: 131072, contextWindow: 1048576 }] }
   const cleared = applyModelSettings(route, [{ id: 'k3', contextWindow: null }])
-  assert.deepEqual(cleared.models, [{ id: 'k3', name: 'K3', maxTokens: 1048576 }])
+  assert.deepEqual(cleared.models, [{ id: 'k3', name: 'K3', maxTokens: 131072 }])
   assert.throws(() => applyModelSettings(route, [{ id: 'missing', maxTokens: 1 }]), /does not list missing/)
   assert.throws(() => applyModelSettings(undefined, [{ id: 'k3', maxTokens: 1 }]), /no kimi-coding model list/)
 })
