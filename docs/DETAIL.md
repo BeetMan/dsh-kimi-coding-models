@@ -134,6 +134,9 @@ For a newly configured model, its limits are taken from the live listing first, 
 `pi-ai` 1.6.0 Kimi Coding snapshot bundled with this plugin, and finally from the default output
 token field for an unknown family.
 
+The startup sync runs once the credential seam is mounted, so a boot-time catalog read always
+carries the configured key instead of failing as an unauthenticated request.
+
 ### Interval synchronization
 
 `Interval sync (minutes)` runs the same Host operation as the startup sync, with the same route

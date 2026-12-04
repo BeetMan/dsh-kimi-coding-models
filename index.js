@@ -909,15 +909,21 @@ export function apply(ctx, config) {
     },
   })
 
-  ctx.effect(() => {
-    if (!current().syncOnStart) return undefined
-    let active = true
-    void outsideTransaction(() => runSync(true, undefined)).catch((error) => {
-      if (!active) return
-      warn(`startup sync failed: ${error instanceof Error ? error.message : String(error)}`)
-    })
-    return () => { active = false }
-  }, 'kimi-coding-models: startup sync')
+  // The credential seam mounts after plugin activation. Reading the catalog
+  // before it settles sends an unauthenticated request and fails with 401 on
+  // every boot, so gate the startup sync on the credentials service instead of
+  // running it at apply time.
+  ctx.inject(['credentials'], (credentialsScope) => {
+    credentialsScope.effect(() => {
+      if (!current().syncOnStart) return undefined
+      let active = true
+      void outsideTransaction(() => runSync(true, undefined)).catch((error) => {
+        if (!active) return
+        warn(`startup sync failed: ${error instanceof Error ? error.message : String(error)}`)
+      })
+      return () => { active = false }
+    }, 'kimi-coding-models: startup sync')
+  })
 
   // Interval synchronization reads the live configuration on every tick, so a
   // saved interval takes effect without reloading the plugin. The tick is one
