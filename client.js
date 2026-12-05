@@ -149,6 +149,27 @@ window.__ModuleLoader__.load({
       invalidTokens: 'Enter a positive whole number.',
       invalidInterval: 'Enter 0 to disable, or a whole number of minutes between 1 and 10080.',
       operationFailed: 'The operation failed',
+      pageSubtitle: 'Keep the kimi-coding route aligned with the live catalog and track your subscription quota.',
+      tabOverview: 'Overview',
+      tabModels: 'Models',
+      tabSettings: 'Settings',
+      tabAbout: 'About',
+      notChecked: 'Not checked yet',
+      publishedCount: '{n} published models',
+      aboutPackage: 'Package',
+      aboutRoute: 'Route',
+      aboutPlatform: 'Platform',
+      aboutRepo: 'GitHub repository',
+      aboutDocs: 'Documentation',
+      aboutNpm: 'npm package',
+      aboutDiagnostics: 'Diagnostics',
+      aboutDiagnosticsHint: 'Copies a sanitized summary: endpoint hosts only, never credential values.',
+      aboutCopyDiagnostics: 'Copy diagnostics',
+      aboutCopiedDiagnostics: 'Diagnostics copied.',
+      aboutCopyFailed: 'Copy failed. Select and copy the values above instead.',
+      aboutLinks: 'Links',
+      aboutQuotaChecked: 'Quota checked',
+      aboutNever: 'never',
     }
     const zh = {
       nav: 'Kimi Coding',
@@ -264,6 +285,27 @@ window.__ModuleLoader__.load({
       invalidTokens: '请输入正整数。',
       invalidInterval: '请填写 0（关闭），或 1–10080 之间的整数分钟。',
       operationFailed: '操作失败',
+      pageSubtitle: '让 kimi-coding 路由与线上模型目录保持同步，并跟踪订阅额度。',
+      tabOverview: '概览',
+      tabModels: '模型',
+      tabSettings: '设置',
+      tabAbout: '关于',
+      notChecked: '尚未检查',
+      publishedCount: '{n} 个线上模型',
+      aboutPackage: '包名',
+      aboutRoute: '路由',
+      aboutPlatform: '平台',
+      aboutRepo: 'GitHub 仓库',
+      aboutDocs: '使用文档',
+      aboutNpm: 'npm 包',
+      aboutDiagnostics: '诊断信息',
+      aboutDiagnosticsHint: '复制脱敏后的摘要：仅包含端点域名，绝不包含凭据内容。',
+      aboutCopyDiagnostics: '复制诊断信息',
+      aboutCopiedDiagnostics: '诊断信息已复制。',
+      aboutCopyFailed: '复制失败，请手动选择上方内容复制。',
+      aboutLinks: '链接',
+      aboutQuotaChecked: '额度检查时间',
+      aboutNever: '从未',
     }
 
     function stringList(value, field) {
@@ -595,6 +637,55 @@ window.__ModuleLoader__.load({
       checkboxRow: { display: 'flex', gap: 10, alignItems: 'flex-start' },
       checkbox: { width: 16, height: 16, margin: '2px 0 0', flex: 'none' },
       footer: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 11 },
+      pageHead: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+      headBadge: {
+        width: 40, height: 40, flex: 'none', borderRadius: 12, display: 'inline-flex',
+        alignItems: 'center', justifyContent: 'center',
+        color: '#8b6cff', background: 'var(--dsw-alias-interactive-bg-hover)',
+        border: '1px solid var(--dsw-alias-border-l2)',
+      },
+      headMain: { display: 'grid', gap: 3, minWidth: 0, flex: '1 1 200px' },
+      headTitle: { margin: 0, fontSize: 20, lineHeight: 1.3, fontWeight: 650 },
+      headSub: { margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-secondary)' },
+      statusChip: {
+        display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%',
+        height: 28, padding: '0 11px', borderRadius: 999, fontSize: 12, lineHeight: 1,
+        border: '1px solid var(--dsw-alias-border-l2)', color: 'var(--dsw-alias-label-secondary)',
+        background: 'var(--dsw-alias-interactive-bg-hover)', whiteSpace: 'nowrap',
+      },
+      statusChipDot: { width: 6, height: 6, borderRadius: 99, flex: 'none', background: 'currentColor' },
+      tabs: {
+        display: 'flex', gap: 2, alignItems: 'center', overflowX: 'auto',
+        borderBottom: '1px solid var(--dsw-alias-border-l1)', padding: '0 2px',
+      },
+      tab: {
+        appearance: 'none', background: 'none', border: 'none', cursor: 'pointer',
+        font: 'inherit', fontSize: 13, lineHeight: 1.4, whiteSpace: 'nowrap',
+        color: 'var(--dsw-alias-label-secondary)', padding: '10px 12px', position: 'relative',
+        display: 'inline-flex', alignItems: 'center', gap: 6,
+      },
+      tabActive: { color: 'var(--dsw-alias-label-primary)', fontWeight: 600 },
+      tabUnderline: {
+        position: 'absolute', left: 10, right: 10, bottom: -1, height: 2, borderRadius: 2,
+        background: 'var(--dsw-alias-label-primary)',
+      },
+      tabWarnDot: { width: 6, height: 6, borderRadius: 99, background: 'var(--dsw-alias-state-warn-primary)', flex: 'none' },
+      quotaLabel: { fontSize: 12, fontWeight: 500, color: 'var(--dsw-alias-label-secondary)' },
+      quotaPercent: {
+        fontSize: 26, lineHeight: 1.2, fontWeight: 640, letterSpacing: -0.4,
+        fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-primary)',
+      },
+      quotaPercentUnit: { fontSize: 12, fontWeight: 400, color: 'var(--dsw-alias-label-tertiary)', marginLeft: 6 },
+      quotaReset: { margin: 0, fontSize: 12, fontWeight: 550, color: 'var(--dsw-alias-label-primary)', fontVariantNumeric: 'tabular-nums' },
+      aboutRows: { display: 'grid', gap: 7, margin: 0 },
+      aboutRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 14, fontSize: 12.5 },
+      aboutRowLabel: { color: 'var(--dsw-alias-label-tertiary)', flex: 'none' },
+      aboutRowValue: {
+        color: 'var(--dsw-alias-label-primary)', textAlign: 'right', minWidth: 0,
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+      },
+      aboutLinks: { display: 'flex', flexWrap: 'wrap', gap: 14 },
+      aboutLink: { color: 'var(--dsw-alias-state-business-primary)', fontSize: 12.5, textDecoration: 'none' },
     }
 
     function Button({ primary = false, disabled = false, ...props }) {
@@ -647,6 +738,7 @@ window.__ModuleLoader__.load({
         activeController.current?.abort()
         setConfirmRemoval(false)
         setState({ busy: null, result: null, error: null, stale: false })
+        props.onResult?.(null)
       }, [contextKey])
       const run = async (kind) => {
         activeController.current?.abort()
@@ -661,6 +753,7 @@ window.__ModuleLoader__.load({
             : await props.check(controller.signal)
           if (mounted.current && activeController.current === controller) {
             setState({ busy: null, result, error: null, stale: false })
+            props.onResult?.(result)
           }
         } catch (error) {
           if (mounted.current && activeController.current === controller && !controller.signal.aborted) {
@@ -923,23 +1016,32 @@ window.__ModuleLoader__.load({
       return t('exhaustionHours').replace('{n}', String(Math.round(hours)))
     }
 
-    function QuotaWindow({ t, label, value, getLocale, spark, exhaustionHours }) {
+    function quotaTone(percent) {
+      if (percent >= 90) return 'var(--dsw-alias-state-error-primary)'
+      if (percent >= 70) return 'var(--dsw-alias-state-warn-primary)'
+      return 'var(--dsw-alias-state-business-primary)'
+    }
+
+    function QuotaWindow({ t, label, value, getLocale, spark, exhaustionHours, compact = false }) {
       const now = useNow()
       const percent = Math.max(0, Math.min(100, value.usedPercent))
       const resetsAt = new Date(value.resetAt).toLocaleString(getLocale?.())
       const countdown = resetCountdown(value.resetAt, now, t)
+      const tone = quotaTone(percent)
       return h('div', { style: styles.quotaCard },
-        h('div', { style: styles.quotaHead },
-          h('span', null, label),
-          h('span', null, `${percent.toFixed(1)}% ${t('used')}`)),
+        h('div', { style: styles.quotaLabel }, label),
+        h('div', { role: 'img', 'aria-label': `${label}: ${percent.toFixed(1)}% ${t('used')}` },
+          h('span', { style: { ...styles.quotaPercent, color: tone, ...(compact ? { fontSize: 20 } : {}) } }, percent.toFixed(1)),
+          h('span', { style: styles.quotaPercentUnit }, `% ${t('used')}`)),
         h('div', {
           style: styles.progress, role: 'progressbar', 'aria-label': label,
           'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(percent * 10) / 10,
-        }, h('div', { style: { ...styles.progressFill, width: `${percent}%` } })),
+        }, h('div', { style: { ...styles.progressFill, background: tone, width: `${percent}%` } })),
         h(Sparkline, { points: spark, label }),
         exhaustionHours === null || exhaustionHours === undefined ? null
-          : h('p', { style: styles.hint }, exhaustionText(t, exhaustionHours)),
-        h('p', { style: styles.hint }, `${t('resetsAt')}: ${resetsAt}${countdown === '' ? '' : ` (${countdown})`}`))
+          : h('p', { style: { ...styles.hint, color: tone } }, exhaustionText(t, exhaustionHours)),
+        h('p', { style: styles.quotaReset }, countdown === '' ? t('resetSoon') : `${t('resetsAt')} ${countdown}`),
+        compact ? null : h('p', { style: styles.hint }, resetsAt))
     }
 
     function QuotaPanel(props) {
@@ -963,6 +1065,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         activeController.current?.abort()
         setState({ busy: false, result: null, error: null, stale: false })
+        props.onResult?.(null)
         // Show the current quota right away: a cached reading renders
         // immediately, a cold cache performs one upstream read.
         void refresh(false)
@@ -976,6 +1079,7 @@ window.__ModuleLoader__.load({
           const result = await props.usage(force, controller.signal)
           if (mounted.current && activeController.current === controller) {
             setState({ busy: false, result, error: null, stale: false })
+            props.onResult?.(result)
           }
         } catch (error) {
           if (mounted.current && activeController.current === controller && !controller.signal.aborted) {
@@ -1340,21 +1444,149 @@ window.__ModuleLoader__.load({
         usage ? h('div', { style: { display: 'grid', gap: 12 } },
           h(QuotaWindow, {
             t, label: t('rollingQuota'), value: usage.rolling, getLocale: props.getLocale,
-            spark: usage.trend?.rolling, exhaustionHours: usage.trend?.rollingHoursToExhaustion,
+            spark: usage.trend?.rolling, exhaustionHours: usage.trend?.rollingHoursToExhaustion, compact: true,
           }),
           h(QuotaWindow, {
             t, label: t('weeklyQuota'), value: usage.weekly, getLocale: props.getLocale,
-            spark: usage.trend?.weekly, exhaustionHours: usage.trend?.weeklyHoursToExhaustion,
+            spark: usage.trend?.weekly, exhaustionHours: usage.trend?.weeklyHoursToExhaustion, compact: true,
           }),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(usage.checkedAt).toLocaleString(props.getLocale?.())}`)) : null) : null)
     }
 
+    function PageHeader({ t, result }) {
+      let status = t('notChecked')
+      if (result?.applied) status = t('synced')
+      else if (result?.changed) status = t('updateAvailable')
+      else if (result) status = t('upToDate')
+      const dotColor = result === null ? 'var(--dsw-alias-label-tertiary)'
+        : result.changed && !result.applied ? 'var(--dsw-alias-state-warn-primary)'
+          : 'var(--dsw-alias-state-success-primary)'
+      return h('header', { style: styles.pageHead },
+        h('span', { style: styles.headBadge, 'aria-hidden': true }, h(SectionIcon, { size: 22 })),
+        h('div', { style: styles.headMain },
+          h('h1', { style: styles.headTitle }, t('nav')),
+          h('p', { style: styles.headSub }, t('pageSubtitle'))),
+        h('span', { style: styles.statusChip, title: status },
+          h('span', { style: { ...styles.statusChipDot, color: dotColor }, 'aria-hidden': true }),
+          h('span', null, result
+            ? t('publishedCount').replace('{n}', String(result.live.length))
+            : status)))
+    }
+
+    const SETTINGS_TABS = ['overview', 'models', 'settings', 'about']
+    const SETTINGS_TAB_LABEL = {
+      overview: 'tabOverview', models: 'tabModels', settings: 'tabSettings', about: 'tabAbout',
+    }
+
+    function SettingsTabs({ t, value, onChange, warnOverview }) {
+      const move = (event, id) => {
+        const index = SETTINGS_TABS.indexOf(id)
+        const next = event.key === 'ArrowRight' ? SETTINGS_TABS[(index + 1) % SETTINGS_TABS.length]
+          : event.key === 'ArrowLeft' ? SETTINGS_TABS[(index + SETTINGS_TABS.length - 1) % SETTINGS_TABS.length]
+            : event.key === 'Home' ? SETTINGS_TABS[0]
+              : event.key === 'End' ? SETTINGS_TABS[SETTINGS_TABS.length - 1]
+                : undefined
+        if (next === undefined) return
+        event.preventDefault()
+        onChange(next)
+        document.getElementById(`kimi-tab-${next}`)?.focus()
+      }
+      return h('div', { style: styles.tabs, role: 'tablist', 'aria-label': t('nav') },
+        SETTINGS_TABS.map(id => h('button', {
+          key: id, type: 'button', role: 'tab', id: `kimi-tab-${id}`,
+          'aria-selected': value === id, 'aria-controls': `kimi-panel-${id}`,
+          tabIndex: value === id ? 0 : -1,
+          style: { ...styles.tab, ...(value === id ? styles.tabActive : {}) },
+          onClick: () => onChange(id),
+          onKeyDown: event => move(event, id),
+        },
+        t(SETTINGS_TAB_LABEL[id]),
+        id === 'overview' && warnOverview ? h('span', { style: styles.tabWarnDot, 'aria-hidden': true }) : null,
+        value === id ? h('span', { style: styles.tabUnderline, 'aria-hidden': true }) : null)))
+    }
+
+    function AboutPanel(props) {
+      const { t, form, syncResult, usageResult } = props
+      const snapshot = React.useSyncExternalStore(
+        listener => form.subscribe(listener),
+        () => form.getSnapshot(),
+        () => form.getSnapshot(),
+      )
+      const [copied, setCopied] = React.useState('idle')
+      const timer = React.useRef()
+      React.useEffect(() => () => clearTimeout(timer.current), [])
+      const hostOf = (value) => {
+        try { return new URL(value).host } catch { return 'invalid' }
+      }
+      const syncStatus = syncResult === null ? t('notChecked')
+        : syncResult.applied ? t('synced')
+          : syncResult.changed ? t('updateAvailable') : t('upToDate')
+      const row = (label, value) => h('div', { key: label, style: styles.aboutRow },
+        h('dt', { style: styles.aboutRowLabel }, label),
+        h('dd', { style: { ...styles.aboutRowValue, margin: 0 }, title: value }, value))
+      const link = (label, url) => h('a', {
+        key: label, style: styles.aboutLink, href: url, target: '_blank', rel: 'noopener noreferrer',
+      }, `${label} ↗`)
+      const diagnostics = [
+        '### dsh-kimi-coding-models diagnostics',
+        '- Route: kimi-coding',
+        `- Platform: ${snapshot.value?.platform ?? 'china'}`,
+        `- Catalog host: ${hostOf(snapshot.value?.endpoint ?? DEFAULTS.endpoint)}`,
+        `- Quota host: ${hostOf(snapshot.value?.usageEndpoint ?? DEFAULTS.usageEndpoint)}`,
+        `- Sync: ${syncResult ? `${syncStatus} (${syncResult.live.length} published)` : 'not checked'}`,
+        `- Quota checked: ${usageResult ? usageResult.checkedAt : 'never'}`,
+      ].join('\n')
+      const copy = async () => {
+        let ok = false
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(diagnostics)
+            ok = true
+          }
+        } catch { ok = false }
+        setCopied(ok ? 'copied' : 'failed')
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setCopied('idle'), 2500)
+      }
+      return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-about-title' },
+        h('h2', { id: 'kimi-coding-about-title', style: styles.heading }, t('tabAbout')),
+        h('dl', { style: styles.aboutRows },
+          row(t('aboutPackage'), 'dsh-kimi-coding-models'),
+          row(t('aboutRoute'), 'kimi-coding'),
+          row(t('aboutPlatform'), t(`platform_${snapshot.value?.platform ?? 'china'}`)),
+          row(t('models'), syncResult ? t('publishedCount').replace('{n}', String(syncResult.live.length)) : t('notChecked')),
+          row(t('checkedAt'), syncResult ? new Date(syncResult.checkedAt).toLocaleString(props.getLocale?.()) : t('aboutNever')),
+          row(t('aboutQuotaChecked'), usageResult ? new Date(usageResult.checkedAt).toLocaleString(props.getLocale?.()) : t('aboutNever'))),
+        h('div', { style: styles.aboutLinks, 'aria-label': t('aboutLinks') },
+          link(t('aboutRepo'), 'https://github.com/BeetMan/dsh-kimi-coding-models'),
+          link(t('aboutDocs'), 'https://github.com/BeetMan/dsh-kimi-coding-models/blob/main/docs/DETAIL.md'),
+          link(t('aboutNpm'), 'https://www.npmjs.com/package/dsh-kimi-coding-models')),
+        h('div', { style: { display: 'grid', gap: 8, justifyItems: 'start' } },
+          h('p', { style: styles.hint }, t('aboutDiagnosticsHint')),
+          h(Button, { type: 'button', onClick: () => { void copy() } },
+            t(copied === 'copied' ? 'aboutCopiedDiagnostics' : copied === 'failed' ? 'aboutCopyFailed' : 'aboutCopyDiagnostics'))))
+    }
+
     function KimiCodingSettings(props) {
+      const { t } = props
+      const [tab, setTab] = React.useState('overview')
+      const [syncResult, setSyncResult] = React.useState(null)
+      const [usageResult, setUsageResult] = React.useState(null)
+      const warnQuota = usageResult !== null
+        && [usageResult.rolling, usageResult.weekly].some(window => window.usedPercent >= 90)
       return h('div', { style: styles.page },
-        h(QuotaPanel, props),
-        h(SyncPanel, props),
-        h(ModelSettingsPanel, props),
-        h(SettingsPanel, props))
+        h(PageHeader, { t, result: syncResult }),
+        h(SettingsTabs, { t, value: tab, onChange: setTab, warnOverview: warnQuota }),
+        h('div', {
+          role: 'tabpanel', id: `kimi-panel-${tab}`, 'aria-labelledby': `kimi-tab-${tab}`,
+          style: { display: 'grid', gap: 20 },
+        },
+        tab === 'overview' ? h(React.Fragment, null,
+          h(QuotaPanel, { ...props, onResult: setUsageResult }),
+          h(SyncPanel, { ...props, onResult: setSyncResult })) : null,
+        tab === 'models' ? h(ModelSettingsPanel, props) : null,
+        tab === 'settings' ? h(SettingsPanel, props) : null,
+        tab === 'about' ? h(AboutPanel, { ...props, syncResult, usageResult }) : null))
     }
 
     return {
