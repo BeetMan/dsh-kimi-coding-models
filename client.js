@@ -145,7 +145,10 @@ window.__ModuleLoader__.load({
       saved: 'Settings saved.',
       saveRejected: 'The profile refused this change. Reload the page and try again.',
       pinConflict: 'Pin settings changed elsewhere. Check the current state and try again.',
-      saveConflict: 'Settings changed elsewhere. Review your draft, then save again to overwrite these fields, or discard it.',
+      saveConflict: 'Settings changed elsewhere. Your draft is kept: review it, then overwrite with your changes or discard the draft.',
+      saveConflictTitle: 'Settings changed elsewhere',
+      saveConflictOverwrite: 'Overwrite with my changes',
+      saveConflictDiscard: 'Discard my draft',
       staleResult: 'The previous result is retained and may be out of date.',
       loading: 'Loading settings…',
       unavailable: 'Settings are unavailable in this profile.',
@@ -284,7 +287,10 @@ window.__ModuleLoader__.load({
       saved: '设置已保存。',
       saveRejected: 'profile 拒绝了这次修改，请刷新后重试。',
       pinConflict: '锁定状态已在其他位置更新，请确认当前状态后重试。',
-      saveConflict: '设置已在其他位置更新。请检查草稿；再次保存将覆盖这些字段，也可以选择放弃修改。',
+      saveConflict: '设置已在其他位置更新。你的草稿仍保留：检查后可以用草稿覆盖保存，也可以放弃草稿。',
+      saveConflictTitle: '设置已在其他位置更新',
+      saveConflictOverwrite: '用我的修改覆盖保存',
+      saveConflictDiscard: '放弃我的草稿',
       staleResult: '下面保留的是上一次结果，可能已经过期。',
       loading: '正在读取设置…',
       unavailable: '当前 profile 无法使用设置服务。',
@@ -647,6 +653,12 @@ window.__ModuleLoader__.load({
       checkboxRow: { display: 'flex', gap: 10, alignItems: 'flex-start' },
       checkbox: { width: 16, height: 16, margin: '2px 0 0', flex: 'none' },
       footer: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 11 },
+      warningAlert: {
+        margin: 0, padding: 12, borderRadius: 8, display: 'grid', gap: 8, justifyItems: 'start',
+        fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-primary)',
+        background: 'var(--dsw-alias-interactive-bg-hover)',
+        border: '1px solid var(--dsw-alias-state-warn-primary)',
+      },
       pageHead: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
       headBadge: {
         width: 40, height: 40, flex: 'none', borderRadius: 12, display: 'inline-flex',
@@ -1143,15 +1155,20 @@ window.__ModuleLoader__.load({
         () => form.getSnapshot(),
       )
       const [draft, setDraft] = React.useState({})
-      const [saveState, setSaveState] = React.useState({ busy: false, error: null, saved: false, field: null })
+      const [saveState, setSaveState] = React.useState({ busy: false, error: null, saved: false, field: null, conflict: false })
       const editRevision = React.useRef(null)
       const values = { ...DEFAULTS, ...(snapshot.value ?? {}), ...draft }
       const dirty = Object.keys(draft).length > 0
       const disabled = !snapshot.writable || saveState.busy
+      const discardDraft = () => {
+        editRevision.current = null
+        setDraft({})
+        setSaveState({ busy: false, error: null, saved: false, field: null, conflict: false })
+      }
       const edit = (field, value) => {
         if (!dirty) editRevision.current = snapshot.revision
         setDraft(previous => ({ ...previous, [field]: value }))
-        setSaveState({ busy: false, error: null, saved: false, field: null })
+        setSaveState({ busy: false, error: null, saved: false, field: null, conflict: false })
       }
       const save = async () => {
         const next = { ...values }
@@ -1169,10 +1186,10 @@ window.__ModuleLoader__.load({
         else if (!Number.isInteger(next.syncIntervalMinutes) || next.syncIntervalMinutes < 0
           || next.syncIntervalMinutes > MAX_SYNC_INTERVAL_MINUTES) { error = t('invalidInterval'); invalidField = 'syncIntervalMinutes' }
         if (error) {
-          setSaveState({ busy: false, error, saved: false, field: invalidField })
+          setSaveState({ busy: false, error, saved: false, field: invalidField, conflict: false })
           return
         }
-        setSaveState({ busy: true, error: null, saved: false, field: null })
+        setSaveState({ busy: true, error: null, saved: false, field: null, conflict: false })
         try {
           const expectedRevision = editRevision.current ?? snapshot.revision
           const accepted = await form.mutate(Object.keys(draft).map(field => ({
@@ -1181,14 +1198,14 @@ window.__ModuleLoader__.load({
           if (!accepted) {
             // The next click is an explicit overwrite after the conflict notice.
             editRevision.current = form.getSnapshot().revision
-            setSaveState({ busy: false, error: t('saveConflict'), saved: false, field: null })
+            setSaveState({ busy: false, error: t('saveConflict'), saved: false, field: null, conflict: true })
             return
           }
           editRevision.current = null
           setDraft({})
-          setSaveState({ busy: false, error: null, saved: true, field: null })
+          setSaveState({ busy: false, error: null, saved: true, field: null, conflict: false })
         } catch (cause) {
-          setSaveState({ busy: false, error: cause instanceof Error ? cause.message : String(cause), saved: false, field: null })
+          setSaveState({ busy: false, error: cause instanceof Error ? cause.message : String(cause), saved: false, field: null, conflict: false })
         }
       }
       const textField = (field) => {
@@ -1275,10 +1292,19 @@ window.__ModuleLoader__.load({
               t(saveState.busy ? 'saving' : 'save')),
             h(Button, {
               type: 'button', disabled: saveState.busy || !dirty,
-              onClick: () => { editRevision.current = null; setDraft({}); setSaveState({ busy: false, error: null, saved: false, field: null }) },
+              onClick: discardDraft,
             }, t('discard'))),
           h('div', { 'aria-live': 'polite' },
-            saveState.error ? h('p', { id: 'kimi-coding-settings-error', role: 'alert', style: styles.error }, saveState.error) : null,
+            saveState.conflict ? h('div', { role: 'alert', style: styles.warningAlert },
+              h('strong', { style: { color: 'var(--dsw-alias-state-warn-primary)', fontSize: 12.5 } }, t('saveConflictTitle')),
+              h('p', { style: { margin: 0 } }, saveState.error),
+              h('div', { style: styles.actions },
+                h(Button, {
+                  type: 'button', primary: true, disabled: saveState.busy,
+                  onClick: () => { void save() },
+                }, t(saveState.busy ? 'saving' : 'saveConflictOverwrite')),
+                h(Button, { type: 'button', disabled: saveState.busy, onClick: discardDraft }, t('saveConflictDiscard'))))
+              : saveState.error ? h('p', { id: 'kimi-coding-settings-error', role: 'alert', style: styles.error }, saveState.error) : null,
             saveState.saved ? h('p', { style: styles.status }, t('saved')) : null)))
     }
 
