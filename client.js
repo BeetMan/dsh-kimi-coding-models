@@ -180,6 +180,8 @@ window.__ModuleLoader__.load({
       aboutLinks: 'Links',
       aboutQuotaChecked: 'Quota checked',
       aboutNever: 'never',
+      openSettings: 'Open Kimi Coding settings',
+      openSettingsFailed: 'Open Settings from the account menu and select Kimi Coding.',
     }
     const zh = {
       nav: 'Kimi Coding',
@@ -322,6 +324,8 @@ window.__ModuleLoader__.load({
       aboutLinks: '链接',
       aboutQuotaChecked: '额度检查时间',
       aboutNever: '从未',
+      openSettings: '打开 Kimi Coding 设置',
+      openSettingsFailed: '请从账号菜单打开“设置”，然后选择 Kimi Coding。',
     }
 
     function stringList(value, field) {
@@ -642,6 +646,11 @@ window.__ModuleLoader__.load({
         color: 'var(--dsw-alias-label-primary)',
       },
       chatHeading: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+      iconButton: {
+        appearance: 'none', border: 'none', background: 'none', cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        padding: 4, borderRadius: 6, color: 'var(--dsw-alias-label-secondary)',
+      },
       fieldGrid: { display: 'grid', gap: 16 },
       field: { display: 'grid', gap: 6 },
       label: { fontSize: 13, fontWeight: 500, display: 'flex', gap: 8, alignItems: 'center' },
@@ -1420,6 +1429,49 @@ window.__ModuleLoader__.load({
         h('span', { style: styles.chatText }, text))
     }
 
+    function TuningIcon({ size = 15 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true,
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round',
+      },
+      h('path', { d: 'M4 7h16M4 17h16' }),
+      h('circle', { cx: 9, cy: 7, r: 2.4, fill: 'var(--dsw-alias-bg-layer-2)' }),
+      h('circle', { cx: 15, cy: 17, r: 2.4, fill: 'var(--dsw-alias-bg-layer-2)' }))
+    }
+
+    /** The settings shell owns no public open action, so drive its own chrome. */
+    function selectSettingsNav(label) {
+      const target = [...document.querySelectorAll('[role="dialog"] nav button')]
+        .find(button => button.textContent.trim() === label)
+      if (!target) return false
+      target.click()
+      return true
+    }
+
+    async function openKimiSettings(label) {
+      if (selectSettingsNav(label)) return true
+      const account = document.querySelector('button[aria-label="账号菜单"], button[aria-label="Account menu"]')
+      if (!account) return false
+      account.click()
+      const menuDeadline = Date.now() + 2000
+      while (Date.now() < menuDeadline) {
+        await new Promise(resolve => setTimeout(resolve, 80))
+        const item = [...document.querySelectorAll('[role="menuitem"]')].find(entry => {
+          const text = entry.textContent.trim()
+          return text.startsWith('设置') || text.startsWith('Settings')
+        })
+        if (!item) continue
+        item.click()
+        const navDeadline = Date.now() + 2500
+        while (Date.now() < navDeadline) {
+          await new Promise(resolve => setTimeout(resolve, 80))
+          if (selectSettingsNav(label)) return true
+        }
+        return false
+      }
+      return false
+    }
+
     function ChatQuotaPill(props) {
       const directory = props.directory
       const model = React.useSyncExternalStore(
@@ -1447,6 +1499,7 @@ window.__ModuleLoader__.load({
       const { t } = props
       const [state, setState] = React.useState({ usage: null, error: null, refreshing: false })
       const [open, setOpen] = React.useState(false)
+      const [settingsHint, setSettingsHint] = React.useState(false)
       const root = React.useRef(null)
       const trigger = React.useRef(null)
       const refreshButton = React.useRef(null)
@@ -1531,9 +1584,22 @@ window.__ModuleLoader__.load({
         },
         h('div', { style: styles.chatHeading },
           h('strong', { style: { fontSize: 13 } }, t('quota')),
-          h('span', { ref: refreshButton },
-            h(Button, { type: 'button', disabled: state.refreshing, onClick: () => retry.current() },
-              t(state.refreshing ? 'refreshingQuota' : 'refreshQuota')))),
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
+            h('button', {
+              type: 'button', style: styles.iconButton,
+              title: t('openSettings'), 'aria-label': t('openSettings'),
+              onClick: async () => {
+                const ok = await openKimiSettings(t('nav'))
+                if (ok) {
+                  setOpen(false)
+                  setSettingsHint(false)
+                } else setSettingsHint(true)
+              },
+            }, h(TuningIcon)),
+            h('span', { ref: refreshButton },
+              h(Button, { type: 'button', disabled: state.refreshing, onClick: () => retry.current() },
+                t(state.refreshing ? 'refreshingQuota' : 'refreshQuota'))))),
+        settingsHint ? h('div', { style: styles.hint }, t('openSettingsFailed')) : null,
         state.error ? h('div', { role: 'alert', style: styles.error }, `${t('operationFailed')}: ${state.error}`) : null,
         state.error && usage ? h('div', { style: styles.hint }, t('staleResult')) : null,
         usage ? h('div', { style: { display: 'grid', gap: 12 } },
