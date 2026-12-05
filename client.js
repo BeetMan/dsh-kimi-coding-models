@@ -21,6 +21,10 @@ window.__ModuleLoader__.load({
     const PREVIEW_QUOTA = {
       rolling: { usedPercent: 18 },
       weekly: { usedPercent: 32 },
+      trend: {
+        rolling: [4, 6, 6, 9, 8, 11, 12, 12, 15, 14, 16, 18],
+        weekly: [12, 14, 15, 18, 20, 22, 24, 26, 27, 29, 31, 32],
+      },
     }
     const PLATFORMS = {
       china: {
@@ -128,9 +132,12 @@ window.__ModuleLoader__.load({
       chatQuotaStyle_badge: 'Badge (default)',
       chatQuotaStyle_plain: 'Plain text',
       chatQuotaStyle_bars: 'Dual progress bars',
+      chatQuotaStyle_rings: 'Dual progress rings',
+      chatQuotaStyle_donut: 'Concentric rings',
       chatQuotaStyle_ring: 'Progress ring',
       chatQuotaStyle_bar: 'Single progress bar',
       chatQuotaStyle_dot: 'Status dot',
+      chatQuotaStyle_spark: 'Trend sparkline',
       stylePreview: 'Preview',
       save: 'Save settings',
       saving: 'Saving…',
@@ -264,9 +271,12 @@ window.__ModuleLoader__.load({
       chatQuotaStyle_badge: '徽章（默认）',
       chatQuotaStyle_plain: '纯文本',
       chatQuotaStyle_bars: '双进度条',
+      chatQuotaStyle_rings: '双进度环',
+      chatQuotaStyle_donut: '同心双环',
       chatQuotaStyle_ring: '进度环',
       chatQuotaStyle_bar: '单进度条',
       chatQuotaStyle_dot: '状态圆点',
+      chatQuotaStyle_spark: '迷你趋势线',
       stylePreview: '预览',
       save: '保存设置',
       saving: '正在保存…',
@@ -1244,7 +1254,7 @@ window.__ModuleLoader__.load({
           id: 'kimi-coding-chatQuotaStyle', style: styles.input, value: values.chatQuotaStyle, disabled,
           'aria-describedby': 'kimi-coding-chatQuotaStyle-hint',
           onChange: event => edit('chatQuotaStyle', event.target.value),
-        }, ['badge', 'plain', 'bars', 'ring', 'bar', 'dot'].map(style => h('option', { key: style, value: style }, t(`chatQuotaStyle_${style}`)))),
+        }, ['badge', 'plain', 'bars', 'rings', 'donut', 'ring', 'bar', 'dot', 'spark'].map(style => h('option', { key: style, value: style }, t(`chatQuotaStyle_${style}`)))),
         h('p', { id: 'kimi-coding-chatQuotaStyle-hint', style: styles.hint }, t('chatQuotaStyleHint')),
         h('div', { style: styles.stylePreview },
           h('span', { style: styles.hint }, t('stylePreview')),
@@ -1272,6 +1282,39 @@ window.__ModuleLoader__.load({
             saveState.saved ? h('p', { style: styles.status }, t('saved')) : null)))
     }
 
+    function ringArc(percent, radius, center, tone, strokeWidth = 2.5) {
+      const circumference = 2 * Math.PI * radius
+      return h(React.Fragment, null,
+        h('circle', {
+          cx: center, cy: center, r: radius, fill: 'none',
+          stroke: 'var(--dsw-alias-bg-skeleton)', strokeWidth,
+        }),
+        h('circle', {
+          cx: center, cy: center, r: radius, fill: 'none',
+          stroke: tone, strokeWidth, strokeLinecap: 'round',
+          strokeDasharray: `${circumference * percent / 100} ${circumference}`,
+          transform: `rotate(-90 ${center} ${center})`,
+        }))
+    }
+
+    function MiniSpark({ points, tone }) {
+      if (!Array.isArray(points) || points.length < 2) return null
+      const samples = points.slice(-24)
+      const width = 30, height = 12
+      const step = width / (samples.length - 1)
+      const coords = samples.map((point, index) => {
+        const x = index * step
+        const y = height - 1 - (Math.max(0, Math.min(100, point)) / 100) * (height - 2)
+        return `${x.toFixed(1)},${y.toFixed(1)}`
+      })
+      return h('svg', {
+        width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': true, style: { flex: 'none' },
+      }, h('polyline', {
+        points: coords.join(' '), fill: 'none', stroke: tone,
+        strokeWidth: 1.4, strokeLinejoin: 'round', strokeLinecap: 'round',
+      }))
+    }
+
     function ChatQuotaTriggerContent({ t, style, usage, label, stale = false }) {
       const text = label ?? (usage
         ? `${t('chatRollingShort')} ${Math.round(usage.rolling.usedPercent)}% · ${t('chatWeeklyShort')} ${Math.round(usage.weekly.usedPercent)}%`
@@ -1288,6 +1331,43 @@ window.__ModuleLoader__.load({
         return h('span', { style: styles.chatBars },
           bar('rolling', 'chatRollingShort'), bar('weekly', 'chatWeeklyShort'), stale ? h('span', null, '*') : null)
       }
+      if (style === 'rings' && usage) {
+        const ringItem = (field, labelKey) => {
+          const percent = Math.max(0, Math.min(100, Math.round(usage[field].usedPercent)))
+          return h('span', { style: styles.chatBarGroup, title: `${t(labelKey)} ${percent}%` },
+            h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true },
+              ringArc(percent, 5, 7, quotaTone(percent))),
+            h('span', { style: styles.chatText }, `${percent}%`))
+        }
+        return h('span', { style: styles.chatBars },
+          ringItem('rolling', 'chatRollingShort'), ringItem('weekly', 'chatWeeklyShort'),
+          stale ? h('span', null, '*') : null)
+      }
+      if (style === 'donut' && usage) {
+        const rolling = Math.max(0, Math.min(100, Math.round(usage.rolling.usedPercent)))
+        const weekly = Math.max(0, Math.min(100, Math.round(usage.weekly.usedPercent)))
+        return h('span', { style: styles.chatBarGroup },
+          h('svg', {
+            width: 18, height: 18, viewBox: '0 0 18 18', 'aria-hidden': true,
+          },
+          ringArc(rolling, 7, 9, quotaTone(rolling)),
+          ringArc(weekly, 3.5, 9, quotaTone(weekly), 2)),
+          h('span', {
+            style: styles.chatText,
+            title: `${t('chatRollingShort')} ${rolling}% · ${t('chatWeeklyShort')} ${weekly}%`,
+          }, `${rolling}% · ${weekly}%`),
+          stale ? h('span', null, '*') : null)
+      }
+      if (style === 'spark' && usage) {
+        const percent = Math.max(0, Math.min(100, Math.round(usage.rolling.usedPercent)))
+        return h('span', { style: styles.chatBarGroup },
+          h(MiniSpark, { points: usage.trend?.rolling, tone: quotaTone(percent) }),
+          h('span', {
+            style: styles.chatText,
+            title: `${t('chatRollingShort')} ${percent}% · ${t('chatWeeklyShort')} ${Math.round(usage.weekly.usedPercent)}%`,
+          }, `${percent}%`),
+          stale ? h('span', null, '*') : null)
+      }
       if ((style === 'ring' || style === 'bar' || style === 'dot') && usage) {
         const percent = Math.max(0, Math.min(100, Math.round(usage.rolling.usedPercent)))
         const tone = percent >= 90 ? 'var(--dsw-alias-state-error-primary)'
@@ -1299,20 +1379,9 @@ window.__ModuleLoader__.load({
             h('span', { style: styles.chatText }, `${t('chatRollingShort')} ${percent}%`))
         }
         if (style === 'ring') {
-          const radius = 5
-          const circumference = 2 * Math.PI * radius
           return h('span', { style: styles.chatBarGroup },
             h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true },
-              h('circle', {
-                cx: 7, cy: 7, r: radius, fill: 'none',
-                stroke: 'var(--dsw-alias-bg-skeleton)', strokeWidth: 2.5,
-              }),
-              h('circle', {
-                cx: 7, cy: 7, r: radius, fill: 'none',
-                stroke: tone, strokeWidth: 2.5, strokeLinecap: 'round',
-                strokeDasharray: `${circumference * percent / 100} ${circumference}`,
-                transform: 'rotate(-90 7 7)',
-              })),
+              ringArc(percent, 5, 7, tone)),
             h('span', { style: styles.chatText }, `${percent}%`))
         }
         return h('span', { style: styles.chatBarGroup },

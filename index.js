@@ -103,7 +103,10 @@ const fields = {
   /** Show the quota pill while the conversation uses the kimi-coding route. */
   showChatQuota: z.boolean().default(true),
   /** Visual treatment of the chat quota pill. */
-  chatQuotaStyle: z.union([z.const('badge'), z.const('plain'), z.const('bars'), z.const('ring'), z.const('bar'), z.const('dot')]).default('badge'),
+  chatQuotaStyle: z.union([
+    z.const('badge'), z.const('plain'), z.const('bars'), z.const('rings'), z.const('donut'),
+    z.const('ring'), z.const('bar'), z.const('dot'), z.const('spark'),
+  ]).default('badge'),
   /** Draw the bordered pill around the chat quota indicator. */
   chatQuotaBorder: z.boolean().default(true),
   /** Kimi Code platform whose endpoint presets the Settings page offers. */
