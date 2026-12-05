@@ -9,6 +9,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { REMOTE } from './remote.js'
 import { limitsOf } from './kimi-limits.js'
@@ -43,7 +44,9 @@ try {
   // Linked checkouts without a resolvable manifest keep the fallback.
 }
 const z = hostRequire('@deepseek-ai/schemastery')
-const { RemoteError, TypertRemoteService } = hostRequire('@deepseek-ai/dsh-typert-protocol')
+// dsh-typert-protocol is ESM. Requiring it here would race the host's own
+// parallel plugin imports (Node's ERR_REQUIRE_ESM_RACE_CONDITION on `dsh web`),
+// so apply() awaits it instead and builds the service facade afterwards.
 
 /** LLM provider route this plugin maintains. */
 const PROVIDER = 'kimi-coding'
@@ -406,62 +409,66 @@ async function sync(ctx, config, apply, signal, options = {}) {
 }
 
 /** Client-callable facade over the same operation the agent tool invokes. */
-class KimiCodingModelsService extends TypertRemoteService {
-  constructor(ctx, options) {
-    super(ctx, 'kimiCodingModels')
-    this.options = options
-  }
+function defineTypertFacades(RemoteError, TypertRemoteService) {
+  class KimiCodingModelsService extends TypertRemoteService {
+    constructor(ctx, options) {
+      super(ctx, 'kimiCodingModels')
+      this.options = options
+    }
 
-  async read(signal) {
-    try {
-      return await this.options.operation(false, signal)
-    } catch (error) {
-      throw remoteFailure(error)
+    async read(signal) {
+      try {
+        return await this.options.operation(false, signal)
+      } catch (error) {
+        throw remoteFailure(error)
+      }
+    }
+
+    async usage(force, signal) {
+      try {
+        return await this.options.usage(force, signal)
+      } catch (error) {
+        throw remoteFailure(error)
+      }
+    }
+
+    async sync(apply, confirmation, signal) {
+      try {
+        return await this.options.operation(apply, signal, { requireConfirmation: true, confirmation })
+      } catch (error) {
+        throw remoteFailure(error)
+      }
+    }
+
+    async models() {
+      try {
+        return this.options.models()
+      } catch (error) {
+        throw remoteFailure(error)
+      }
+    }
+
+    async saveModels(input, signal) {
+      try {
+        return await this.options.saveModels(input.models)
+      } catch (error) {
+        throw remoteFailure(error)
+      }
     }
   }
 
-  async usage(force, signal) {
-    try {
-      return await this.options.usage(force, signal)
-    } catch (error) {
-      throw remoteFailure(error)
-    }
+  /** Preserve the actionable reason in the Settings panel. */
+  function remoteFailure(error) {
+    if (error instanceof RemoteError) return error
+    return new RemoteError(
+      'kimi-coding-models/operation-failed',
+      error instanceof Error ? error.message : String(error),
+      {},
+      { cause: error },
+    )
   }
 
-  async sync(apply, confirmation, signal) {
-    try {
-      return await this.options.operation(apply, signal, { requireConfirmation: true, confirmation })
-    } catch (error) {
-      throw remoteFailure(error)
-    }
-  }
-
-  async models() {
-    try {
-      return this.options.models()
-    } catch (error) {
-      throw remoteFailure(error)
-    }
-  }
-
-  async saveModels(input, signal) {
-    try {
-      return await this.options.saveModels(input.models)
-    } catch (error) {
-      throw remoteFailure(error)
-    }
-  }
-}
-
-/** Preserve the actionable reason in the Settings panel. */
-function remoteFailure(error) {
-  if (error instanceof RemoteError) return error
-  return new RemoteError(
-    'kimi-coding-models/operation-failed',
-    error instanceof Error ? error.message : String(error),
-    {},
-    { cause: error },
-  )
+  return { KimiCodingModelsService, remoteFailure }
 }
 
 /** Model-facing report. */
@@ -572,7 +579,13 @@ function formatModelsReport(value) {
 }
 
 /** Register the Remote service, model-sync and quota tools, Settings policy, startup sync, and interval sync. */
-export function apply(ctx, config) {
+export async function apply(ctx, config) {
+  // Await the ESM-only protocol package: a top-level require() loses the race
+  // against the host's parallel plugin imports when several bundles start.
+  const { RemoteError, TypertRemoteService } = await import(
+    pathToFileURL(hostRequire.resolve('@deepseek-ai/dsh-typert-protocol')).href,
+  )
+  const { KimiCodingModelsService } = defineTypertFacades(RemoteError, TypertRemoteService)
   const current = () => currentConfig(config)
   const transaction = hmrTransactionStorage(ctx)
   const outsideTransaction = operation => transaction === undefined ? operation() : transaction.exit(operation)

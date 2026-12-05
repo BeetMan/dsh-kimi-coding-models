@@ -48,7 +48,7 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
     edit: async (_, update) => { profile = update(profile) },
   }
   const services = { configEditor: editor, credentials: { resolve: async () => ({ value: 'test-key' }) } }
-  apply({
+  await apply({
     get: name => services[name],
     tools: { register: tool => tools.set(tool.name, tool) },
     plugin: (_, options) => { operations = options },
@@ -226,7 +226,7 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
     const RW = '2026-11-28T12:00:00.000Z'
     const restarted = await import(`../index.js?restart=${Date.now()}`)
     const restartedTools = new Map()
-    restarted.apply({
+    await restarted.apply({
       get: name => services[name],
       tools: { register: tool => restartedTools.set(tool.name, tool) },
       plugin() {},
