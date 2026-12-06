@@ -182,6 +182,12 @@ window.__ModuleLoader__.load({
       aboutNever: 'never',
       openSettings: 'Open Kimi Coding settings',
       openSettingsFailed: 'Open Settings from the account menu and select Kimi Coding.',
+      tableModel: 'Model',
+      tableContext: 'Context window',
+      tableMaxOut: 'Max output',
+      tablePin: 'Pin',
+      compareTitle: 'Catalog comparison',
+      compareHint: 'Badges follow the latest check on the Overview tab.',
     }
     const zh = {
       nav: 'Kimi Coding',
@@ -326,6 +332,12 @@ window.__ModuleLoader__.load({
       aboutNever: '从未',
       openSettings: '打开 Kimi Coding 设置',
       openSettingsFailed: '请从账号菜单打开“设置”，然后选择 Kimi Coding。',
+      tableModel: '模型',
+      tableContext: '上下文窗口',
+      tableMaxOut: '最大输出',
+      tablePin: '锁定',
+      compareTitle: '目录对比',
+      compareHint: '徽章来自概览标签页最近一次检查结果。',
     }
 
     function stringList(value, field) {
@@ -717,6 +729,23 @@ window.__ModuleLoader__.load({
       },
       aboutLinks: { display: 'flex', flexWrap: 'wrap', gap: 14 },
       aboutLink: { color: 'var(--dsw-alias-state-business-primary)', fontSize: 12.5, textDecoration: 'none' },
+      saveBar: {
+        position: 'sticky', bottom: 0, zIndex: 1, display: 'grid', gap: 10,
+        paddingTop: 10, paddingBottom: 2, marginTop: 2,
+        background: 'var(--dsw-alias-card-fill)',
+        borderTop: '1px solid var(--dsw-alias-border-l1)',
+      },
+      modelTable: { display: 'grid', gridTemplateColumns: 'minmax(120px, 1fr) 104px 104px 28px', gap: '0 10px', alignItems: 'center' },
+      modelTableHead: {
+        fontSize: 11, fontWeight: 500, color: 'var(--dsw-alias-label-tertiary)',
+        paddingTop: 6, paddingBottom: 6, borderBottom: '1px solid var(--dsw-alias-border-l2)',
+      },
+      modelTableCell: { paddingTop: 8, paddingBottom: 8, borderBottom: '1px solid var(--dsw-alias-border-l1)', minWidth: 0 },
+      modelTableInput: {
+        boxSizing: 'border-box', width: '100%', border: '1px solid var(--dsw-alias-border-l3)',
+        borderRadius: 6, background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)',
+        padding: '6px 8px', font: 'inherit', fontSize: 12, fontVariantNumeric: 'tabular-nums',
+      },
     }
 
     function Button({ primary = false, disabled = false, ...props }) {
@@ -831,19 +860,7 @@ window.__ModuleLoader__.load({
           h('div', { style: styles.footer }, `${t('endpoint')}: ${result.endpoint}`),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(result.checkedAt).toLocaleString(props.getLocale?.())}`),
           result.removed.length > 0 ? h('p', { style: styles.status }, `${t('removed')}: ${result.removed.join(', ')}`) : null,
-          result.pinnedKept.length > 0 ? h('p', { style: styles.status }, `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}`) : null,
-          h('div', null,
-            h('h3', { style: { ...styles.heading, fontSize: 13, marginBottom: 8 } }, `${t('models')} (${result.live.length})`),
-            h('div', { style: styles.modelList }, result.live.map((model) => {
-              const served = result.served.includes(model.id)
-              const added = result.added.includes(model.id)
-              const label = added && result.applied ? t('added') : served ? t('available') : t('missing')
-              return h('div', { key: model.id, style: styles.modelRow },
-                h('div', { style: { minWidth: 0 } },
-                  h('div', { style: styles.modelName }, model.name),
-                  h('div', { style: styles.modelId }, model.id)),
-                h('span', { style: styles.badge }, label))
-            })))) : null)
+          result.pinnedKept.length > 0 ? h('p', { style: styles.status }, `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}`) : null) : null)
     }
 
     function ModelSettingsPanel(props) {
@@ -958,43 +975,58 @@ window.__ModuleLoader__.load({
         }
       }
       const disabled = state.status !== 'ready' || state.saving
-      const limitField = (model, field, label) => h('label', { style: styles.limitField },
-        h('span', { style: styles.hint }, label),
-        h('input', {
-          type: 'number', min: 1, step: 1, style: { ...styles.input, width: 150, flex: 'none' },
-          value: valueOf(model, field), placeholder: placeholderOf(model, field), disabled: state.saving,
-          'aria-label': `${model.name ?? model.id} ${label}`,
-          onChange: event => edit(model.id, field, event.target.value),
-        }))
+      const limitField = (model, field) => h('input', {
+        type: 'number', min: 1, step: 1, style: styles.modelTableInput,
+        value: valueOf(model, field), placeholder: placeholderOf(model, field), disabled: state.saving,
+        'aria-label': `${model.name ?? model.id} ${t(field)}`,
+        onChange: event => edit(model.id, field, event.target.value),
+      })
       return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-caps-title' },
         h('h2', { id: 'kimi-coding-caps-title', style: styles.heading }, t('modelCaps')),
         h('p', { style: styles.description }, t('modelCapsHint')),
-        h('div', { style: styles.actions },
-          h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
-            t(state.saving ? 'savingCaps' : 'saveCaps')),
-          h(Button, { type: 'button', disabled: disabled, onClick: () => { void load() } }, t('capsReload'))),
-        state.error ? h('p', { role: 'alert', style: styles.error }, state.conflict ? state.error : `${t('operationFailed')}: ${state.error}`) : null,
-        state.saved ? h('p', { style: styles.status }, t('capsSaved')) : null,
         state.status === 'loading' ? h('p', { style: styles.status }, t('loading'))
           : state.models.length === 0
             ? state.error ? null : h('p', { style: styles.status }, t('modelCapsEmpty'))
-            : h('div', { style: styles.modelList }, state.models.map(model => h('div', { key: model.id, style: styles.modelRow },
-              h('div', { style: { minWidth: 0, flex: '1 1 180px' } },
-                h('div', { style: styles.modelName }, model.name ?? model.id,
+            : h('div', { style: styles.modelTable, role: 'table', 'aria-label': t('modelCaps') },
+              h('div', { role: 'row', style: { display: 'contents' } },
+                h('span', { role: 'columnheader', style: styles.modelTableHead }, t('tableModel')),
+                h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('contextWindow') }, t('tableContext')),
+                h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('maxOutput') }, t('tableMaxOut')),
+                h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('tablePin') }, t('tablePin'))),
+              state.models.map(model => h('div', { key: model.id, role: 'row', style: { display: 'contents' } },
+                h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', alignItems: 'center', gap: 6 } },
+                  h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name ?? model.id),
                   pinnedIds.has(model.id) ? h('span', { style: styles.badge }, t('pinnedBadge')) : null),
-                h('div', { style: styles.modelId }, model.id)),
-              h('button', {
-                type: 'button',
-                title: t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
-                'aria-label': t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
-                'aria-pressed': pinnedIds.has(model.id),
-                disabled: formSnap.status !== 'ready' || !formSnap.writable,
-                style: styles.pinButton,
-                onClick: () => { void togglePin(model.id) },
-              }, h(LockIcon, { locked: pinnedIds.has(model.id) })),
-              h('div', { style: styles.limitFields },
-                limitField(model, 'contextWindow', t('contextWindow')),
-                limitField(model, 'maxTokens', t('maxOutput')))))))
+                h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'contextWindow')),
+                h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'maxTokens')),
+                h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', justifyContent: 'center' } },
+                  h('button', {
+                    type: 'button',
+                    title: t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
+                    'aria-label': t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
+                    'aria-pressed': pinnedIds.has(model.id),
+                    disabled: formSnap.status !== 'ready' || !formSnap.writable,
+                    style: { ...styles.pinButton, color: pinnedIds.has(model.id) ? 'var(--dsw-alias-state-business-primary)' : 'var(--dsw-alias-label-tertiary)' },
+                    onClick: () => { void togglePin(model.id) },
+                  }, h(LockIcon, { locked: pinnedIds.has(model.id) })))))),
+        h('div', { style: styles.saveBar },
+          h('div', { style: styles.actions },
+            h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
+              t(state.saving ? 'savingCaps' : 'saveCaps')),
+            h(Button, { type: 'button', disabled: disabled, onClick: () => { void load() } }, t('capsReload'))),
+          state.error ? h('p', { role: 'alert', style: styles.error }, state.conflict ? state.error : `${t('operationFailed')}: ${state.error}`) : null,
+          state.saved ? h('p', { style: styles.status }, t('capsSaved')) : null),
+        props.syncResult ? h('div', { style: { display: 'grid', gap: 8, marginTop: 6 } },
+          h('h3', { style: { ...styles.heading, fontSize: 13 } }, `${t('compareTitle')} (${props.syncResult.live.length})`),
+          h('p', { style: styles.hint }, t('compareHint')),
+          h('div', { style: styles.modelList }, props.syncResult.live.map((model) => {
+            const served = props.syncResult.served.includes(model.id)
+            const added = props.syncResult.added.includes(model.id)
+            const label = added && props.syncResult.applied ? t('added') : served ? t('available') : t('missing')
+            return h('div', { key: model.id, style: styles.modelRow },
+              h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name),
+              h('span', { style: styles.badge }, label))
+          }))) : null)
     }
 
     function useNow(intervalMs = 30_000) {
@@ -1296,25 +1328,26 @@ window.__ModuleLoader__.load({
           h('div', { style: styles.fieldGrid },
             platformField(), textField('endpoint'), textField('baseURL'), textField('usageEndpoint'), textField('apiKeyEnv'), textField('defaultMaxTokens'),
             checkboxField('syncOnStart'), textField('syncIntervalMinutes'), checkboxField('showChatQuota'), styleField(), checkboxField('chatQuotaBorder')),
-          h('div', { style: styles.actions },
-            h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
-              t(saveState.busy ? 'saving' : 'save')),
-            h(Button, {
-              type: 'button', disabled: saveState.busy || !dirty,
-              onClick: discardDraft,
-            }, t('discard'))),
-          h('div', { 'aria-live': 'polite' },
-            saveState.conflict ? h('div', { role: 'alert', style: styles.warningAlert },
-              h('strong', { style: { color: 'var(--dsw-alias-state-warn-primary)', fontSize: 12.5 } }, t('saveConflictTitle')),
-              h('p', { style: { margin: 0 } }, saveState.error),
-              h('div', { style: styles.actions },
-                h(Button, {
-                  type: 'button', primary: true, disabled: saveState.busy,
-                  onClick: () => { void save() },
-                }, t(saveState.busy ? 'saving' : 'saveConflictOverwrite')),
-                h(Button, { type: 'button', disabled: saveState.busy, onClick: discardDraft }, t('saveConflictDiscard'))))
-              : saveState.error ? h('p', { id: 'kimi-coding-settings-error', role: 'alert', style: styles.error }, saveState.error) : null,
-            saveState.saved ? h('p', { style: styles.status }, t('saved')) : null)))
+          h('div', { style: styles.saveBar },
+            h('div', { style: styles.actions },
+              h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
+                t(saveState.busy ? 'saving' : 'save')),
+              h(Button, {
+                type: 'button', disabled: saveState.busy || !dirty,
+                onClick: discardDraft,
+              }, t('discard'))),
+            h('div', { 'aria-live': 'polite' },
+              saveState.conflict ? h('div', { role: 'alert', style: styles.warningAlert },
+                h('strong', { style: { color: 'var(--dsw-alias-state-warn-primary)', fontSize: 12.5 } }, t('saveConflictTitle')),
+                h('p', { style: { margin: 0 } }, saveState.error),
+                h('div', { style: styles.actions },
+                  h(Button, {
+                    type: 'button', primary: true, disabled: saveState.busy,
+                    onClick: () => { void save() },
+                  }, t(saveState.busy ? 'saving' : 'saveConflictOverwrite')),
+                  h(Button, { type: 'button', disabled: saveState.busy, onClick: discardDraft }, t('saveConflictDiscard'))))
+                : saveState.error ? h('p', { id: 'kimi-coding-settings-error', role: 'alert', style: styles.error }, saveState.error) : null,
+              saveState.saved ? h('p', { style: styles.status }, t('saved')) : null))))
     }
 
     function ringArc(percent, radius, center, tone, strokeWidth = 2.5) {
@@ -1745,7 +1778,7 @@ window.__ModuleLoader__.load({
         tab === 'overview' ? h(React.Fragment, null,
           h(QuotaPanel, { ...props, onResult: setUsageResult }),
           h(SyncPanel, { ...props, onResult: setSyncResult })) : null,
-        tab === 'models' ? h(ModelSettingsPanel, props) : null,
+        tab === 'models' ? h(ModelSettingsPanel, { ...props, syncResult }) : null,
         tab === 'settings' ? h(SettingsPanel, props) : null,
         tab === 'about' ? h(AboutPanel, { ...props, syncResult, usageResult }) : null))
     }
