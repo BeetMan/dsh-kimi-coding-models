@@ -21,6 +21,10 @@ window.__ModuleLoader__.load({
     const PREVIEW_QUOTA = {
       rolling: { usedPercent: 18 },
       weekly: { usedPercent: 32 },
+      trend: {
+        rolling: [4, 6, 6, 9, 8, 11, 12, 12, 15, 14, 16, 18],
+        weekly: [12, 14, 15, 18, 20, 22, 24, 26, 27, 29, 31, 32],
+      },
     }
     const PLATFORMS = {
       china: {
@@ -128,9 +132,12 @@ window.__ModuleLoader__.load({
       chatQuotaStyle_badge: 'Badge (default)',
       chatQuotaStyle_plain: 'Plain text',
       chatQuotaStyle_bars: 'Dual progress bars',
+      chatQuotaStyle_rings: 'Dual progress rings',
+      chatQuotaStyle_donut: 'Concentric rings',
       chatQuotaStyle_ring: 'Progress ring',
       chatQuotaStyle_bar: 'Single progress bar',
       chatQuotaStyle_dot: 'Status dot',
+      chatQuotaStyle_spark: 'Trend sparkline',
       stylePreview: 'Preview',
       save: 'Save settings',
       saving: 'Saving…',
@@ -138,7 +145,10 @@ window.__ModuleLoader__.load({
       saved: 'Settings saved.',
       saveRejected: 'The profile refused this change. Reload the page and try again.',
       pinConflict: 'Pin settings changed elsewhere. Check the current state and try again.',
-      saveConflict: 'Settings changed elsewhere. Review your draft, then save again to overwrite these fields, or discard it.',
+      saveConflict: 'Settings changed elsewhere. Your draft is kept: review it, then overwrite with your changes or discard the draft.',
+      saveConflictTitle: 'Settings changed elsewhere',
+      saveConflictOverwrite: 'Overwrite with my changes',
+      saveConflictDiscard: 'Discard my draft',
       staleResult: 'The previous result is retained and may be out of date.',
       loading: 'Loading settings…',
       unavailable: 'Settings are unavailable in this profile.',
@@ -149,6 +159,35 @@ window.__ModuleLoader__.load({
       invalidTokens: 'Enter a positive whole number.',
       invalidInterval: 'Enter 0 to disable, or a whole number of minutes between 1 and 10080.',
       operationFailed: 'The operation failed',
+      pageSubtitle: 'Keep the kimi-coding route aligned with the live catalog and track your subscription quota.',
+      tabOverview: 'Overview',
+      tabModels: 'Models',
+      tabSettings: 'Settings',
+      tabAbout: 'About',
+      notChecked: 'Not checked yet',
+      publishedCount: '{n} published models',
+      aboutPackage: 'Package',
+      aboutRoute: 'Route',
+      aboutPlatform: 'Platform',
+      aboutRepo: 'GitHub repository',
+      aboutDocs: 'Documentation',
+      aboutNpm: 'npm package',
+      aboutDiagnostics: 'Diagnostics',
+      aboutDiagnosticsHint: 'Copies a sanitized summary: endpoint hosts only, never credential values.',
+      aboutCopyDiagnostics: 'Copy diagnostics',
+      aboutCopiedDiagnostics: 'Diagnostics copied.',
+      aboutCopyFailed: 'Copy failed. Select and copy the values above instead.',
+      aboutLinks: 'Links',
+      aboutQuotaChecked: 'Quota checked',
+      aboutNever: 'never',
+      openSettings: 'Open Kimi Coding settings',
+      openSettingsFailed: 'Open Settings from the account menu and select Kimi Coding.',
+      tableModel: 'Model',
+      tableContext: 'Context window',
+      tableMaxOut: 'Max output',
+      tablePin: 'Pin',
+      compareTitle: 'Catalog comparison',
+      compareHint: 'Badges follow the latest check on the Overview tab.',
     }
     const zh = {
       nav: 'Kimi Coding',
@@ -243,9 +282,12 @@ window.__ModuleLoader__.load({
       chatQuotaStyle_badge: '徽章（默认）',
       chatQuotaStyle_plain: '纯文本',
       chatQuotaStyle_bars: '双进度条',
+      chatQuotaStyle_rings: '双进度环',
+      chatQuotaStyle_donut: '同心双环',
       chatQuotaStyle_ring: '进度环',
       chatQuotaStyle_bar: '单进度条',
       chatQuotaStyle_dot: '状态圆点',
+      chatQuotaStyle_spark: '迷你趋势线',
       stylePreview: '预览',
       save: '保存设置',
       saving: '正在保存…',
@@ -253,7 +295,10 @@ window.__ModuleLoader__.load({
       saved: '设置已保存。',
       saveRejected: 'profile 拒绝了这次修改，请刷新后重试。',
       pinConflict: '锁定状态已在其他位置更新，请确认当前状态后重试。',
-      saveConflict: '设置已在其他位置更新。请检查草稿；再次保存将覆盖这些字段，也可以选择放弃修改。',
+      saveConflict: '设置已在其他位置更新。你的草稿仍保留：检查后可以用草稿覆盖保存，也可以放弃草稿。',
+      saveConflictTitle: '设置已在其他位置更新',
+      saveConflictOverwrite: '用我的修改覆盖保存',
+      saveConflictDiscard: '放弃我的草稿',
       staleResult: '下面保留的是上一次结果，可能已经过期。',
       loading: '正在读取设置…',
       unavailable: '当前 profile 无法使用设置服务。',
@@ -264,6 +309,35 @@ window.__ModuleLoader__.load({
       invalidTokens: '请输入正整数。',
       invalidInterval: '请填写 0（关闭），或 1–10080 之间的整数分钟。',
       operationFailed: '操作失败',
+      pageSubtitle: '让 kimi-coding 路由与线上模型目录保持同步，并跟踪订阅额度。',
+      tabOverview: '概览',
+      tabModels: '模型',
+      tabSettings: '设置',
+      tabAbout: '关于',
+      notChecked: '尚未检查',
+      publishedCount: '{n} 个线上模型',
+      aboutPackage: '包名',
+      aboutRoute: '路由',
+      aboutPlatform: '平台',
+      aboutRepo: 'GitHub 仓库',
+      aboutDocs: '使用文档',
+      aboutNpm: 'npm 包',
+      aboutDiagnostics: '诊断信息',
+      aboutDiagnosticsHint: '复制脱敏后的摘要：仅包含端点域名，绝不包含凭据内容。',
+      aboutCopyDiagnostics: '复制诊断信息',
+      aboutCopiedDiagnostics: '诊断信息已复制。',
+      aboutCopyFailed: '复制失败，请手动选择上方内容复制。',
+      aboutLinks: '链接',
+      aboutQuotaChecked: '额度检查时间',
+      aboutNever: '从未',
+      openSettings: '打开 Kimi Coding 设置',
+      openSettingsFailed: '请从账号菜单打开“设置”，然后选择 Kimi Coding。',
+      tableModel: '模型',
+      tableContext: '上下文窗口',
+      tableMaxOut: '最大输出',
+      tablePin: '锁定',
+      compareTitle: '目录对比',
+      compareHint: '徽章来自概览标签页最近一次检查结果。',
     }
 
     function stringList(value, field) {
@@ -584,6 +658,11 @@ window.__ModuleLoader__.load({
         color: 'var(--dsw-alias-label-primary)',
       },
       chatHeading: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+      iconButton: {
+        appearance: 'none', border: 'none', background: 'none', cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        padding: 4, borderRadius: 6, color: 'var(--dsw-alias-label-secondary)',
+      },
       fieldGrid: { display: 'grid', gap: 16 },
       field: { display: 'grid', gap: 6 },
       label: { fontSize: 13, fontWeight: 500, display: 'flex', gap: 8, alignItems: 'center' },
@@ -595,6 +674,78 @@ window.__ModuleLoader__.load({
       checkboxRow: { display: 'flex', gap: 10, alignItems: 'flex-start' },
       checkbox: { width: 16, height: 16, margin: '2px 0 0', flex: 'none' },
       footer: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 11 },
+      warningAlert: {
+        margin: 0, padding: 12, borderRadius: 8, display: 'grid', gap: 8, justifyItems: 'start',
+        fontSize: 12, lineHeight: 1.55, color: 'var(--dsw-alias-label-primary)',
+        background: 'var(--dsw-alias-interactive-bg-hover)',
+        border: '1px solid var(--dsw-alias-state-warn-primary)',
+      },
+      pageHead: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+      headBadge: {
+        width: 40, height: 40, flex: 'none', borderRadius: 12, display: 'inline-flex',
+        alignItems: 'center', justifyContent: 'center',
+        color: '#8b6cff', background: 'var(--dsw-alias-interactive-bg-hover)',
+        border: '1px solid var(--dsw-alias-border-l2)',
+      },
+      headMain: { display: 'grid', gap: 3, minWidth: 0, flex: '1 1 200px' },
+      headTitle: { margin: 0, fontSize: 20, lineHeight: 1.3, fontWeight: 650 },
+      headSub: { margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-secondary)' },
+      statusChip: {
+        display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%',
+        height: 28, padding: '0 11px', borderRadius: 999, fontSize: 12, lineHeight: 1,
+        border: '1px solid var(--dsw-alias-border-l2)', color: 'var(--dsw-alias-label-secondary)',
+        background: 'var(--dsw-alias-interactive-bg-hover)', whiteSpace: 'nowrap',
+      },
+      statusChipDot: { width: 6, height: 6, borderRadius: 99, flex: 'none', background: 'currentColor' },
+      tabs: {
+        display: 'flex', gap: 2, alignItems: 'center', overflowX: 'auto',
+        borderBottom: '1px solid var(--dsw-alias-border-l1)', padding: '0 2px',
+      },
+      tab: {
+        appearance: 'none', background: 'none', border: 'none', cursor: 'pointer',
+        font: 'inherit', fontSize: 13, lineHeight: 1.4, whiteSpace: 'nowrap',
+        color: 'var(--dsw-alias-label-secondary)', padding: '10px 12px', position: 'relative',
+        display: 'inline-flex', alignItems: 'center', gap: 6,
+      },
+      tabActive: { color: 'var(--dsw-alias-label-primary)', fontWeight: 600 },
+      tabUnderline: {
+        position: 'absolute', left: 10, right: 10, bottom: -1, height: 2, borderRadius: 2,
+        background: 'var(--dsw-alias-label-primary)',
+      },
+      tabWarnDot: { width: 6, height: 6, borderRadius: 99, background: 'var(--dsw-alias-state-warn-primary)', flex: 'none' },
+      quotaLabel: { fontSize: 12, fontWeight: 500, color: 'var(--dsw-alias-label-secondary)' },
+      quotaPercent: {
+        fontSize: 26, lineHeight: 1.2, fontWeight: 640, letterSpacing: -0.4,
+        fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-primary)',
+      },
+      quotaPercentUnit: { fontSize: 12, fontWeight: 400, color: 'var(--dsw-alias-label-tertiary)', marginLeft: 6 },
+      quotaReset: { margin: 0, fontSize: 12, fontWeight: 550, color: 'var(--dsw-alias-label-primary)', fontVariantNumeric: 'tabular-nums' },
+      aboutRows: { display: 'grid', gap: 7, margin: 0 },
+      aboutRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 14, fontSize: 12.5 },
+      aboutRowLabel: { color: 'var(--dsw-alias-label-tertiary)', flex: 'none' },
+      aboutRowValue: {
+        color: 'var(--dsw-alias-label-primary)', textAlign: 'right', minWidth: 0,
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+      },
+      aboutLinks: { display: 'flex', flexWrap: 'wrap', gap: 14 },
+      aboutLink: { color: 'var(--dsw-alias-state-business-primary)', fontSize: 12.5, textDecoration: 'none' },
+      saveBar: {
+        position: 'sticky', bottom: 0, zIndex: 1, display: 'grid', gap: 10,
+        paddingTop: 10, paddingBottom: 2, marginTop: 2,
+        background: 'var(--dsw-alias-card-fill)',
+        borderTop: '1px solid var(--dsw-alias-border-l1)',
+      },
+      modelTable: { display: 'grid', gridTemplateColumns: 'minmax(120px, 1fr) 104px 104px 28px', gap: '0 10px', alignItems: 'center' },
+      modelTableHead: {
+        fontSize: 11, fontWeight: 500, color: 'var(--dsw-alias-label-tertiary)',
+        paddingTop: 6, paddingBottom: 6, borderBottom: '1px solid var(--dsw-alias-border-l2)',
+      },
+      modelTableCell: { paddingTop: 8, paddingBottom: 8, borderBottom: '1px solid var(--dsw-alias-border-l1)', minWidth: 0 },
+      modelTableInput: {
+        boxSizing: 'border-box', width: '100%', border: '1px solid var(--dsw-alias-border-l3)',
+        borderRadius: 6, background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)',
+        padding: '6px 8px', font: 'inherit', fontSize: 12, fontVariantNumeric: 'tabular-nums',
+      },
     }
 
     function Button({ primary = false, disabled = false, ...props }) {
@@ -647,6 +798,7 @@ window.__ModuleLoader__.load({
         activeController.current?.abort()
         setConfirmRemoval(false)
         setState({ busy: null, result: null, error: null, stale: false })
+        props.onResult?.(null)
       }, [contextKey])
       const run = async (kind) => {
         activeController.current?.abort()
@@ -661,6 +813,7 @@ window.__ModuleLoader__.load({
             : await props.check(controller.signal)
           if (mounted.current && activeController.current === controller) {
             setState({ busy: null, result, error: null, stale: false })
+            props.onResult?.(result)
           }
         } catch (error) {
           if (mounted.current && activeController.current === controller && !controller.signal.aborted) {
@@ -707,19 +860,7 @@ window.__ModuleLoader__.load({
           h('div', { style: styles.footer }, `${t('endpoint')}: ${result.endpoint}`),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(result.checkedAt).toLocaleString(props.getLocale?.())}`),
           result.removed.length > 0 ? h('p', { style: styles.status }, `${t('removed')}: ${result.removed.join(', ')}`) : null,
-          result.pinnedKept.length > 0 ? h('p', { style: styles.status }, `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}`) : null,
-          h('div', null,
-            h('h3', { style: { ...styles.heading, fontSize: 13, marginBottom: 8 } }, `${t('models')} (${result.live.length})`),
-            h('div', { style: styles.modelList }, result.live.map((model) => {
-              const served = result.served.includes(model.id)
-              const added = result.added.includes(model.id)
-              const label = added && result.applied ? t('added') : served ? t('available') : t('missing')
-              return h('div', { key: model.id, style: styles.modelRow },
-                h('div', { style: { minWidth: 0 } },
-                  h('div', { style: styles.modelName }, model.name),
-                  h('div', { style: styles.modelId }, model.id)),
-                h('span', { style: styles.badge }, label))
-            })))) : null)
+          result.pinnedKept.length > 0 ? h('p', { style: styles.status }, `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}`) : null) : null)
     }
 
     function ModelSettingsPanel(props) {
@@ -834,43 +975,58 @@ window.__ModuleLoader__.load({
         }
       }
       const disabled = state.status !== 'ready' || state.saving
-      const limitField = (model, field, label) => h('label', { style: styles.limitField },
-        h('span', { style: styles.hint }, label),
-        h('input', {
-          type: 'number', min: 1, step: 1, style: { ...styles.input, width: 150, flex: 'none' },
-          value: valueOf(model, field), placeholder: placeholderOf(model, field), disabled: state.saving,
-          'aria-label': `${model.name ?? model.id} ${label}`,
-          onChange: event => edit(model.id, field, event.target.value),
-        }))
+      const limitField = (model, field) => h('input', {
+        type: 'number', min: 1, step: 1, style: styles.modelTableInput,
+        value: valueOf(model, field), placeholder: placeholderOf(model, field), disabled: state.saving,
+        'aria-label': `${model.name ?? model.id} ${t(field === 'maxTokens' ? 'maxOutput' : field)}`,
+        onChange: event => edit(model.id, field, event.target.value),
+      })
       return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-caps-title' },
         h('h2', { id: 'kimi-coding-caps-title', style: styles.heading }, t('modelCaps')),
         h('p', { style: styles.description }, t('modelCapsHint')),
-        h('div', { style: styles.actions },
-          h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
-            t(state.saving ? 'savingCaps' : 'saveCaps')),
-          h(Button, { type: 'button', disabled: disabled, onClick: () => { void load() } }, t('capsReload'))),
-        state.error ? h('p', { role: 'alert', style: styles.error }, state.conflict ? state.error : `${t('operationFailed')}: ${state.error}`) : null,
-        state.saved ? h('p', { style: styles.status }, t('capsSaved')) : null,
         state.status === 'loading' ? h('p', { style: styles.status }, t('loading'))
           : state.models.length === 0
             ? state.error ? null : h('p', { style: styles.status }, t('modelCapsEmpty'))
-            : h('div', { style: styles.modelList }, state.models.map(model => h('div', { key: model.id, style: styles.modelRow },
-              h('div', { style: { minWidth: 0, flex: '1 1 180px' } },
-                h('div', { style: styles.modelName }, model.name ?? model.id,
+            : h('div', { style: styles.modelTable, role: 'table', 'aria-label': t('modelCaps') },
+              h('div', { role: 'row', style: { display: 'contents' } },
+                h('span', { role: 'columnheader', style: styles.modelTableHead }, t('tableModel')),
+                h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('contextWindow') }, t('tableContext')),
+                h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('maxOutput') }, t('tableMaxOut')),
+                h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('tablePin') }, t('tablePin'))),
+              state.models.map(model => h('div', { key: model.id, role: 'row', style: { display: 'contents' } },
+                h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', alignItems: 'center', gap: 6 } },
+                  h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name ?? model.id),
                   pinnedIds.has(model.id) ? h('span', { style: styles.badge }, t('pinnedBadge')) : null),
-                h('div', { style: styles.modelId }, model.id)),
-              h('button', {
-                type: 'button',
-                title: t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
-                'aria-label': t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
-                'aria-pressed': pinnedIds.has(model.id),
-                disabled: formSnap.status !== 'ready' || !formSnap.writable,
-                style: styles.pinButton,
-                onClick: () => { void togglePin(model.id) },
-              }, h(LockIcon, { locked: pinnedIds.has(model.id) })),
-              h('div', { style: styles.limitFields },
-                limitField(model, 'contextWindow', t('contextWindow')),
-                limitField(model, 'maxTokens', t('maxOutput')))))))
+                h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'contextWindow')),
+                h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'maxTokens')),
+                h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', justifyContent: 'center' } },
+                  h('button', {
+                    type: 'button',
+                    title: t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
+                    'aria-label': t(pinnedIds.has(model.id) ? 'unpinModel' : 'pinModel'),
+                    'aria-pressed': pinnedIds.has(model.id),
+                    disabled: formSnap.status !== 'ready' || !formSnap.writable,
+                    style: { ...styles.pinButton, color: pinnedIds.has(model.id) ? 'var(--dsw-alias-state-business-primary)' : 'var(--dsw-alias-label-tertiary)' },
+                    onClick: () => { void togglePin(model.id) },
+                  }, h(LockIcon, { locked: pinnedIds.has(model.id) })))))),
+        h('div', { style: styles.saveBar },
+          h('div', { style: styles.actions },
+            h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
+              t(state.saving ? 'savingCaps' : 'saveCaps')),
+            h(Button, { type: 'button', disabled: disabled, onClick: () => { void load() } }, t('capsReload'))),
+          state.error ? h('p', { role: 'alert', style: styles.error }, state.conflict ? state.error : `${t('operationFailed')}: ${state.error}`) : null,
+          state.saved ? h('p', { style: styles.status }, t('capsSaved')) : null),
+        props.syncResult ? h('div', { style: { display: 'grid', gap: 8, marginTop: 6 } },
+          h('h3', { style: { ...styles.heading, fontSize: 13 } }, `${t('compareTitle')} (${props.syncResult.live.length})`),
+          h('p', { style: styles.hint }, t('compareHint')),
+          h('div', { style: styles.modelList }, props.syncResult.live.map((model) => {
+            const served = props.syncResult.served.includes(model.id)
+            const added = props.syncResult.added.includes(model.id)
+            const label = added && props.syncResult.applied ? t('added') : served ? t('available') : t('missing')
+            return h('div', { key: model.id, style: styles.modelRow },
+              h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name),
+              h('span', { style: styles.badge }, label))
+          }))) : null)
     }
 
     function useNow(intervalMs = 30_000) {
@@ -923,23 +1079,32 @@ window.__ModuleLoader__.load({
       return t('exhaustionHours').replace('{n}', String(Math.round(hours)))
     }
 
-    function QuotaWindow({ t, label, value, getLocale, spark, exhaustionHours }) {
+    function quotaTone(percent) {
+      if (percent >= 90) return 'var(--dsw-alias-state-error-primary)'
+      if (percent >= 70) return 'var(--dsw-alias-state-warn-primary)'
+      return 'var(--dsw-alias-state-business-primary)'
+    }
+
+    function QuotaWindow({ t, label, value, getLocale, spark, exhaustionHours, compact = false }) {
       const now = useNow()
       const percent = Math.max(0, Math.min(100, value.usedPercent))
       const resetsAt = new Date(value.resetAt).toLocaleString(getLocale?.())
       const countdown = resetCountdown(value.resetAt, now, t)
+      const tone = quotaTone(percent)
       return h('div', { style: styles.quotaCard },
-        h('div', { style: styles.quotaHead },
-          h('span', null, label),
-          h('span', null, `${percent.toFixed(1)}% ${t('used')}`)),
+        h('div', { style: styles.quotaLabel }, label),
+        h('div', { role: 'img', 'aria-label': `${label}: ${percent.toFixed(1)}% ${t('used')}` },
+          h('span', { style: { ...styles.quotaPercent, color: tone, ...(compact ? { fontSize: 20 } : {}) } }, percent.toFixed(1)),
+          h('span', { style: styles.quotaPercentUnit }, `% ${t('used')}`)),
         h('div', {
           style: styles.progress, role: 'progressbar', 'aria-label': label,
           'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(percent * 10) / 10,
-        }, h('div', { style: { ...styles.progressFill, width: `${percent}%` } })),
+        }, h('div', { style: { ...styles.progressFill, background: tone, width: `${percent}%` } })),
         h(Sparkline, { points: spark, label }),
         exhaustionHours === null || exhaustionHours === undefined ? null
-          : h('p', { style: styles.hint }, exhaustionText(t, exhaustionHours)),
-        h('p', { style: styles.hint }, `${t('resetsAt')}: ${resetsAt}${countdown === '' ? '' : ` (${countdown})`}`))
+          : h('p', { style: { ...styles.hint, color: tone } }, exhaustionText(t, exhaustionHours)),
+        h('p', { style: styles.quotaReset }, countdown === '' ? t('resetSoon') : `${t('resetsAt')} ${countdown}`),
+        compact ? null : h('p', { style: styles.hint }, resetsAt))
     }
 
     function QuotaPanel(props) {
@@ -963,6 +1128,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         activeController.current?.abort()
         setState({ busy: false, result: null, error: null, stale: false })
+        props.onResult?.(null)
         // Show the current quota right away: a cached reading renders
         // immediately, a cold cache performs one upstream read.
         void refresh(false)
@@ -976,6 +1142,7 @@ window.__ModuleLoader__.load({
           const result = await props.usage(force, controller.signal)
           if (mounted.current && activeController.current === controller) {
             setState({ busy: false, result, error: null, stale: false })
+            props.onResult?.(result)
           }
         } catch (error) {
           if (mounted.current && activeController.current === controller && !controller.signal.aborted) {
@@ -1029,15 +1196,20 @@ window.__ModuleLoader__.load({
         () => form.getSnapshot(),
       )
       const [draft, setDraft] = React.useState({})
-      const [saveState, setSaveState] = React.useState({ busy: false, error: null, saved: false, field: null })
+      const [saveState, setSaveState] = React.useState({ busy: false, error: null, saved: false, field: null, conflict: false })
       const editRevision = React.useRef(null)
       const values = { ...DEFAULTS, ...(snapshot.value ?? {}), ...draft }
       const dirty = Object.keys(draft).length > 0
       const disabled = !snapshot.writable || saveState.busy
+      const discardDraft = () => {
+        editRevision.current = null
+        setDraft({})
+        setSaveState({ busy: false, error: null, saved: false, field: null, conflict: false })
+      }
       const edit = (field, value) => {
         if (!dirty) editRevision.current = snapshot.revision
         setDraft(previous => ({ ...previous, [field]: value }))
-        setSaveState({ busy: false, error: null, saved: false, field: null })
+        setSaveState({ busy: false, error: null, saved: false, field: null, conflict: false })
       }
       const save = async () => {
         const next = { ...values }
@@ -1055,10 +1227,10 @@ window.__ModuleLoader__.load({
         else if (!Number.isInteger(next.syncIntervalMinutes) || next.syncIntervalMinutes < 0
           || next.syncIntervalMinutes > MAX_SYNC_INTERVAL_MINUTES) { error = t('invalidInterval'); invalidField = 'syncIntervalMinutes' }
         if (error) {
-          setSaveState({ busy: false, error, saved: false, field: invalidField })
+          setSaveState({ busy: false, error, saved: false, field: invalidField, conflict: false })
           return
         }
-        setSaveState({ busy: true, error: null, saved: false, field: null })
+        setSaveState({ busy: true, error: null, saved: false, field: null, conflict: false })
         try {
           const expectedRevision = editRevision.current ?? snapshot.revision
           const accepted = await form.mutate(Object.keys(draft).map(field => ({
@@ -1067,14 +1239,14 @@ window.__ModuleLoader__.load({
           if (!accepted) {
             // The next click is an explicit overwrite after the conflict notice.
             editRevision.current = form.getSnapshot().revision
-            setSaveState({ busy: false, error: t('saveConflict'), saved: false, field: null })
+            setSaveState({ busy: false, error: t('saveConflict'), saved: false, field: null, conflict: true })
             return
           }
           editRevision.current = null
           setDraft({})
-          setSaveState({ busy: false, error: null, saved: true, field: null })
+          setSaveState({ busy: false, error: null, saved: true, field: null, conflict: false })
         } catch (cause) {
-          setSaveState({ busy: false, error: cause instanceof Error ? cause.message : String(cause), saved: false, field: null })
+          setSaveState({ busy: false, error: cause instanceof Error ? cause.message : String(cause), saved: false, field: null, conflict: false })
         }
       }
       const textField = (field) => {
@@ -1140,7 +1312,7 @@ window.__ModuleLoader__.load({
           id: 'kimi-coding-chatQuotaStyle', style: styles.input, value: values.chatQuotaStyle, disabled,
           'aria-describedby': 'kimi-coding-chatQuotaStyle-hint',
           onChange: event => edit('chatQuotaStyle', event.target.value),
-        }, ['badge', 'plain', 'bars', 'ring', 'bar', 'dot'].map(style => h('option', { key: style, value: style }, t(`chatQuotaStyle_${style}`)))),
+        }, ['badge', 'plain', 'bars', 'rings', 'donut', 'ring', 'bar', 'dot', 'spark'].map(style => h('option', { key: style, value: style }, t(`chatQuotaStyle_${style}`)))),
         h('p', { id: 'kimi-coding-chatQuotaStyle-hint', style: styles.hint }, t('chatQuotaStyleHint')),
         h('div', { style: styles.stylePreview },
           h('span', { style: styles.hint }, t('stylePreview')),
@@ -1156,16 +1328,59 @@ window.__ModuleLoader__.load({
           h('div', { style: styles.fieldGrid },
             platformField(), textField('endpoint'), textField('baseURL'), textField('usageEndpoint'), textField('apiKeyEnv'), textField('defaultMaxTokens'),
             checkboxField('syncOnStart'), textField('syncIntervalMinutes'), checkboxField('showChatQuota'), styleField(), checkboxField('chatQuotaBorder')),
-          h('div', { style: styles.actions },
-            h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
-              t(saveState.busy ? 'saving' : 'save')),
-            h(Button, {
-              type: 'button', disabled: saveState.busy || !dirty,
-              onClick: () => { editRevision.current = null; setDraft({}); setSaveState({ busy: false, error: null, saved: false, field: null }) },
-            }, t('discard'))),
-          h('div', { 'aria-live': 'polite' },
-            saveState.error ? h('p', { id: 'kimi-coding-settings-error', role: 'alert', style: styles.error }, saveState.error) : null,
-            saveState.saved ? h('p', { style: styles.status }, t('saved')) : null)))
+          h('div', { style: styles.saveBar },
+            h('div', { style: styles.actions },
+              h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
+                t(saveState.busy ? 'saving' : 'save')),
+              h(Button, {
+                type: 'button', disabled: saveState.busy || !dirty,
+                onClick: discardDraft,
+              }, t('discard'))),
+            h('div', { 'aria-live': 'polite' },
+              saveState.conflict ? h('div', { role: 'alert', style: styles.warningAlert },
+                h('strong', { style: { color: 'var(--dsw-alias-state-warn-primary)', fontSize: 12.5 } }, t('saveConflictTitle')),
+                h('p', { style: { margin: 0 } }, saveState.error),
+                h('div', { style: styles.actions },
+                  h(Button, {
+                    type: 'button', primary: true, disabled: saveState.busy,
+                    onClick: () => { void save() },
+                  }, t(saveState.busy ? 'saving' : 'saveConflictOverwrite')),
+                  h(Button, { type: 'button', disabled: saveState.busy, onClick: discardDraft }, t('saveConflictDiscard'))))
+                : saveState.error ? h('p', { id: 'kimi-coding-settings-error', role: 'alert', style: styles.error }, saveState.error) : null,
+              saveState.saved ? h('p', { style: styles.status }, t('saved')) : null))))
+    }
+
+    function ringArc(percent, radius, center, tone, strokeWidth = 2.5) {
+      const circumference = 2 * Math.PI * radius
+      return h(React.Fragment, null,
+        h('circle', {
+          cx: center, cy: center, r: radius, fill: 'none',
+          stroke: 'var(--dsw-alias-bg-skeleton)', strokeWidth,
+        }),
+        h('circle', {
+          cx: center, cy: center, r: radius, fill: 'none',
+          stroke: tone, strokeWidth, strokeLinecap: 'round',
+          strokeDasharray: `${circumference * percent / 100} ${circumference}`,
+          transform: `rotate(-90 ${center} ${center})`,
+        }))
+    }
+
+    function MiniSpark({ points, tone }) {
+      if (!Array.isArray(points) || points.length < 2) return null
+      const samples = points.slice(-24)
+      const width = 30, height = 12
+      const step = width / (samples.length - 1)
+      const coords = samples.map((point, index) => {
+        const x = index * step
+        const y = height - 1 - (Math.max(0, Math.min(100, point)) / 100) * (height - 2)
+        return `${x.toFixed(1)},${y.toFixed(1)}`
+      })
+      return h('svg', {
+        width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': true, style: { flex: 'none' },
+      }, h('polyline', {
+        points: coords.join(' '), fill: 'none', stroke: tone,
+        strokeWidth: 1.4, strokeLinejoin: 'round', strokeLinecap: 'round',
+      }))
     }
 
     function ChatQuotaTriggerContent({ t, style, usage, label, stale = false }) {
@@ -1184,6 +1399,43 @@ window.__ModuleLoader__.load({
         return h('span', { style: styles.chatBars },
           bar('rolling', 'chatRollingShort'), bar('weekly', 'chatWeeklyShort'), stale ? h('span', null, '*') : null)
       }
+      if (style === 'rings' && usage) {
+        const ringItem = (field, labelKey) => {
+          const percent = Math.max(0, Math.min(100, Math.round(usage[field].usedPercent)))
+          return h('span', { style: styles.chatBarGroup, title: `${t(labelKey)} ${percent}%` },
+            h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true },
+              ringArc(percent, 5, 7, quotaTone(percent))),
+            h('span', { style: styles.chatText }, `${percent}%`))
+        }
+        return h('span', { style: styles.chatBars },
+          ringItem('rolling', 'chatRollingShort'), ringItem('weekly', 'chatWeeklyShort'),
+          stale ? h('span', null, '*') : null)
+      }
+      if (style === 'donut' && usage) {
+        const rolling = Math.max(0, Math.min(100, Math.round(usage.rolling.usedPercent)))
+        const weekly = Math.max(0, Math.min(100, Math.round(usage.weekly.usedPercent)))
+        return h('span', { style: styles.chatBarGroup },
+          h('svg', {
+            width: 18, height: 18, viewBox: '0 0 18 18', 'aria-hidden': true,
+          },
+          ringArc(rolling, 7, 9, quotaTone(rolling)),
+          ringArc(weekly, 3.5, 9, quotaTone(weekly), 2)),
+          h('span', {
+            style: styles.chatText,
+            title: `${t('chatRollingShort')} ${rolling}% · ${t('chatWeeklyShort')} ${weekly}%`,
+          }, `${rolling}% · ${weekly}%`),
+          stale ? h('span', null, '*') : null)
+      }
+      if (style === 'spark' && usage) {
+        const percent = Math.max(0, Math.min(100, Math.round(usage.rolling.usedPercent)))
+        return h('span', { style: styles.chatBarGroup },
+          h(MiniSpark, { points: usage.trend?.rolling, tone: quotaTone(percent) }),
+          h('span', {
+            style: styles.chatText,
+            title: `${t('chatRollingShort')} ${percent}% · ${t('chatWeeklyShort')} ${Math.round(usage.weekly.usedPercent)}%`,
+          }, `${percent}%`),
+          stale ? h('span', null, '*') : null)
+      }
       if ((style === 'ring' || style === 'bar' || style === 'dot') && usage) {
         const percent = Math.max(0, Math.min(100, Math.round(usage.rolling.usedPercent)))
         const tone = percent >= 90 ? 'var(--dsw-alias-state-error-primary)'
@@ -1195,20 +1447,9 @@ window.__ModuleLoader__.load({
             h('span', { style: styles.chatText }, `${t('chatRollingShort')} ${percent}%`))
         }
         if (style === 'ring') {
-          const radius = 5
-          const circumference = 2 * Math.PI * radius
           return h('span', { style: styles.chatBarGroup },
             h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true },
-              h('circle', {
-                cx: 7, cy: 7, r: radius, fill: 'none',
-                stroke: 'var(--dsw-alias-bg-skeleton)', strokeWidth: 2.5,
-              }),
-              h('circle', {
-                cx: 7, cy: 7, r: radius, fill: 'none',
-                stroke: tone, strokeWidth: 2.5, strokeLinecap: 'round',
-                strokeDasharray: `${circumference * percent / 100} ${circumference}`,
-                transform: 'rotate(-90 7 7)',
-              })),
+              ringArc(percent, 5, 7, tone)),
             h('span', { style: styles.chatText }, `${percent}%`))
         }
         return h('span', { style: styles.chatBarGroup },
@@ -1219,6 +1460,49 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null,
         style === 'badge' ? h('span', { 'aria-hidden': true, style: { color: 'var(--dsw-alias-state-business-primary)' } }, '●') : null,
         h('span', { style: styles.chatText }, text))
+    }
+
+    function TuningIcon({ size = 15 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true,
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round',
+      },
+      h('path', { d: 'M4 7h16M4 17h16' }),
+      h('circle', { cx: 9, cy: 7, r: 2.4, fill: 'var(--dsw-alias-bg-layer-2)' }),
+      h('circle', { cx: 15, cy: 17, r: 2.4, fill: 'var(--dsw-alias-bg-layer-2)' }))
+    }
+
+    /** The settings shell owns no public open action, so drive its own chrome. */
+    function selectSettingsNav(label) {
+      const target = [...document.querySelectorAll('[role="dialog"] nav button')]
+        .find(button => button.textContent.trim() === label)
+      if (!target) return false
+      target.click()
+      return true
+    }
+
+    async function openKimiSettings(label) {
+      if (selectSettingsNav(label)) return true
+      const account = document.querySelector('button[aria-label="账号菜单"], button[aria-label="Account menu"]')
+      if (!account) return false
+      account.click()
+      const menuDeadline = Date.now() + 2000
+      while (Date.now() < menuDeadline) {
+        await new Promise(resolve => setTimeout(resolve, 80))
+        const item = [...document.querySelectorAll('[role="menuitem"]')].find(entry => {
+          const text = entry.textContent.trim()
+          return text.startsWith('设置') || text.startsWith('Settings')
+        })
+        if (!item) continue
+        item.click()
+        const navDeadline = Date.now() + 2500
+        while (Date.now() < navDeadline) {
+          await new Promise(resolve => setTimeout(resolve, 80))
+          if (selectSettingsNav(label)) return true
+        }
+        return false
+      }
+      return false
     }
 
     function ChatQuotaPill(props) {
@@ -1248,6 +1532,7 @@ window.__ModuleLoader__.load({
       const { t } = props
       const [state, setState] = React.useState({ usage: null, error: null, refreshing: false })
       const [open, setOpen] = React.useState(false)
+      const [settingsHint, setSettingsHint] = React.useState(false)
       const root = React.useRef(null)
       const trigger = React.useRef(null)
       const refreshButton = React.useRef(null)
@@ -1332,29 +1617,170 @@ window.__ModuleLoader__.load({
         },
         h('div', { style: styles.chatHeading },
           h('strong', { style: { fontSize: 13 } }, t('quota')),
-          h('span', { ref: refreshButton },
-            h(Button, { type: 'button', disabled: state.refreshing, onClick: () => retry.current() },
-              t(state.refreshing ? 'refreshingQuota' : 'refreshQuota')))),
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } },
+            h('button', {
+              type: 'button', style: styles.iconButton,
+              title: t('openSettings'), 'aria-label': t('openSettings'),
+              onClick: async () => {
+                const ok = await openKimiSettings(t('nav'))
+                if (ok) {
+                  setOpen(false)
+                  setSettingsHint(false)
+                } else setSettingsHint(true)
+              },
+            }, h(TuningIcon)),
+            h('span', { ref: refreshButton },
+              h(Button, { type: 'button', disabled: state.refreshing, onClick: () => retry.current() },
+                t(state.refreshing ? 'refreshingQuota' : 'refreshQuota'))))),
+        settingsHint ? h('div', { style: styles.hint }, t('openSettingsFailed')) : null,
         state.error ? h('div', { role: 'alert', style: styles.error }, `${t('operationFailed')}: ${state.error}`) : null,
         state.error && usage ? h('div', { style: styles.hint }, t('staleResult')) : null,
         usage ? h('div', { style: { display: 'grid', gap: 12 } },
           h(QuotaWindow, {
             t, label: t('rollingQuota'), value: usage.rolling, getLocale: props.getLocale,
-            spark: usage.trend?.rolling, exhaustionHours: usage.trend?.rollingHoursToExhaustion,
+            spark: usage.trend?.rolling, exhaustionHours: usage.trend?.rollingHoursToExhaustion, compact: true,
           }),
           h(QuotaWindow, {
             t, label: t('weeklyQuota'), value: usage.weekly, getLocale: props.getLocale,
-            spark: usage.trend?.weekly, exhaustionHours: usage.trend?.weeklyHoursToExhaustion,
+            spark: usage.trend?.weekly, exhaustionHours: usage.trend?.weeklyHoursToExhaustion, compact: true,
           }),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(usage.checkedAt).toLocaleString(props.getLocale?.())}`)) : null) : null)
     }
 
+    function PageHeader({ t, result }) {
+      let status = t('notChecked')
+      if (result?.applied) status = t('synced')
+      else if (result?.changed) status = t('updateAvailable')
+      else if (result) status = t('upToDate')
+      const dotColor = result === null ? 'var(--dsw-alias-label-tertiary)'
+        : result.changed && !result.applied ? 'var(--dsw-alias-state-warn-primary)'
+          : 'var(--dsw-alias-state-success-primary)'
+      return h('header', { style: styles.pageHead },
+        h('span', { style: styles.headBadge, 'aria-hidden': true }, h(SectionIcon, { size: 22 })),
+        h('div', { style: styles.headMain },
+          h('h1', { style: styles.headTitle }, t('nav')),
+          h('p', { style: styles.headSub }, t('pageSubtitle'))),
+        h('span', { style: styles.statusChip, title: status },
+          h('span', { style: { ...styles.statusChipDot, color: dotColor }, 'aria-hidden': true }),
+          h('span', null, result
+            ? t('publishedCount').replace('{n}', String(result.live.length))
+            : status)))
+    }
+
+    const SETTINGS_TABS = ['overview', 'models', 'settings', 'about']
+    const SETTINGS_TAB_LABEL = {
+      overview: 'tabOverview', models: 'tabModels', settings: 'tabSettings', about: 'tabAbout',
+    }
+
+    function SettingsTabs({ t, value, onChange, warnOverview }) {
+      const move = (event, id) => {
+        const index = SETTINGS_TABS.indexOf(id)
+        const next = event.key === 'ArrowRight' ? SETTINGS_TABS[(index + 1) % SETTINGS_TABS.length]
+          : event.key === 'ArrowLeft' ? SETTINGS_TABS[(index + SETTINGS_TABS.length - 1) % SETTINGS_TABS.length]
+            : event.key === 'Home' ? SETTINGS_TABS[0]
+              : event.key === 'End' ? SETTINGS_TABS[SETTINGS_TABS.length - 1]
+                : undefined
+        if (next === undefined) return
+        event.preventDefault()
+        onChange(next)
+        document.getElementById(`kimi-tab-${next}`)?.focus()
+      }
+      return h('div', { style: styles.tabs, role: 'tablist', 'aria-label': t('nav') },
+        SETTINGS_TABS.map(id => h('button', {
+          key: id, type: 'button', role: 'tab', id: `kimi-tab-${id}`,
+          'aria-selected': value === id, 'aria-controls': `kimi-panel-${id}`,
+          tabIndex: value === id ? 0 : -1,
+          style: { ...styles.tab, ...(value === id ? styles.tabActive : {}) },
+          onClick: () => onChange(id),
+          onKeyDown: event => move(event, id),
+        },
+        t(SETTINGS_TAB_LABEL[id]),
+        id === 'overview' && warnOverview ? h('span', { style: styles.tabWarnDot, 'aria-hidden': true }) : null,
+        value === id ? h('span', { style: styles.tabUnderline, 'aria-hidden': true }) : null)))
+    }
+
+    function AboutPanel(props) {
+      const { t, form, syncResult, usageResult } = props
+      const snapshot = React.useSyncExternalStore(
+        listener => form.subscribe(listener),
+        () => form.getSnapshot(),
+        () => form.getSnapshot(),
+      )
+      const [copied, setCopied] = React.useState('idle')
+      const timer = React.useRef()
+      React.useEffect(() => () => clearTimeout(timer.current), [])
+      const hostOf = (value) => {
+        try { return new URL(value).host } catch { return 'invalid' }
+      }
+      const syncStatus = syncResult === null ? t('notChecked')
+        : syncResult.applied ? t('synced')
+          : syncResult.changed ? t('updateAvailable') : t('upToDate')
+      const row = (label, value) => h('div', { key: label, style: styles.aboutRow },
+        h('dt', { style: styles.aboutRowLabel }, label),
+        h('dd', { style: { ...styles.aboutRowValue, margin: 0 }, title: value }, value))
+      const link = (label, url) => h('a', {
+        key: label, style: styles.aboutLink, href: url, target: '_blank', rel: 'noopener noreferrer',
+      }, `${label} ↗`)
+      const diagnostics = [
+        '### dsh-kimi-coding-models diagnostics',
+        '- Route: kimi-coding',
+        `- Platform: ${snapshot.value?.platform ?? 'china'}`,
+        `- Catalog host: ${hostOf(snapshot.value?.endpoint ?? DEFAULTS.endpoint)}`,
+        `- Quota host: ${hostOf(snapshot.value?.usageEndpoint ?? DEFAULTS.usageEndpoint)}`,
+        `- Sync: ${syncResult ? `${syncStatus} (${syncResult.live.length} published)` : 'not checked'}`,
+        `- Quota checked: ${usageResult ? usageResult.checkedAt : 'never'}`,
+      ].join('\n')
+      const copy = async () => {
+        let ok = false
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(diagnostics)
+            ok = true
+          }
+        } catch { ok = false }
+        setCopied(ok ? 'copied' : 'failed')
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setCopied('idle'), 2500)
+      }
+      return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-about-title' },
+        h('h2', { id: 'kimi-coding-about-title', style: styles.heading }, t('tabAbout')),
+        h('dl', { style: styles.aboutRows },
+          row(t('aboutPackage'), 'dsh-kimi-coding-models'),
+          row(t('aboutRoute'), 'kimi-coding'),
+          row(t('aboutPlatform'), t(`platform_${snapshot.value?.platform ?? 'china'}`)),
+          row(t('models'), syncResult ? t('publishedCount').replace('{n}', String(syncResult.live.length)) : t('notChecked')),
+          row(t('checkedAt'), syncResult ? new Date(syncResult.checkedAt).toLocaleString(props.getLocale?.()) : t('aboutNever')),
+          row(t('aboutQuotaChecked'), usageResult ? new Date(usageResult.checkedAt).toLocaleString(props.getLocale?.()) : t('aboutNever'))),
+        h('div', { style: styles.aboutLinks, 'aria-label': t('aboutLinks') },
+          link(t('aboutRepo'), 'https://github.com/BeetMan/dsh-kimi-coding-models'),
+          link(t('aboutDocs'), 'https://github.com/BeetMan/dsh-kimi-coding-models/blob/main/docs/DETAIL.md'),
+          link(t('aboutNpm'), 'https://www.npmjs.com/package/dsh-kimi-coding-models')),
+        h('div', { style: { display: 'grid', gap: 8, justifyItems: 'start' } },
+          h('p', { style: styles.hint }, t('aboutDiagnosticsHint')),
+          h(Button, { type: 'button', onClick: () => { void copy() } },
+            t(copied === 'copied' ? 'aboutCopiedDiagnostics' : copied === 'failed' ? 'aboutCopyFailed' : 'aboutCopyDiagnostics'))))
+    }
+
     function KimiCodingSettings(props) {
+      const { t } = props
+      const [tab, setTab] = React.useState('overview')
+      const [syncResult, setSyncResult] = React.useState(null)
+      const [usageResult, setUsageResult] = React.useState(null)
+      const warnQuota = usageResult !== null
+        && [usageResult.rolling, usageResult.weekly].some(window => window.usedPercent >= 90)
       return h('div', { style: styles.page },
-        h(QuotaPanel, props),
-        h(SyncPanel, props),
-        h(ModelSettingsPanel, props),
-        h(SettingsPanel, props))
+        h(PageHeader, { t, result: syncResult }),
+        h(SettingsTabs, { t, value: tab, onChange: setTab, warnOverview: warnQuota }),
+        h('div', {
+          role: 'tabpanel', id: `kimi-panel-${tab}`, 'aria-labelledby': `kimi-tab-${tab}`,
+          style: { display: 'grid', gap: 20 },
+        },
+        tab === 'overview' ? h(React.Fragment, null,
+          h(QuotaPanel, { ...props, onResult: setUsageResult }),
+          h(SyncPanel, { ...props, onResult: setSyncResult })) : null,
+        tab === 'models' ? h(ModelSettingsPanel, { ...props, syncResult }) : null,
+        tab === 'settings' ? h(SettingsPanel, props) : null,
+        tab === 'about' ? h(AboutPanel, { ...props, syncResult, usageResult }) : null))
     }
 
     return {

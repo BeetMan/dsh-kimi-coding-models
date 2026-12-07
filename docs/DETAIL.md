@@ -127,7 +127,7 @@ The settings area edits the plugin's persisted profile configuration:
 | Sync when DSH starts | off | One background sync on the next plugin activation |
 | Interval sync (minutes) | `0` | One background sync at most once per interval while DSH runs; `0` disables it, otherwise 1–10080 |
 | Show quota in the chat window | on | Compact model-aware quota pill with one-minute refresh |
-| Chat quota style | `badge` | Badge, plain text, dual progress bars, progress ring, single progress bar, or status dot |
+| Chat quota style | `badge` | Badge, plain text, dual progress bars, dual progress rings, concentric rings, progress ring, single progress bar, status dot, or trend sparkline |
 | Chat quota border | on | Draws the bordered pill around the indicator; plain text stays borderless |
 
 For a newly configured model, its limits are taken from the live listing first, then from the
