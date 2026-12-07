@@ -978,7 +978,7 @@ window.__ModuleLoader__.load({
       const limitField = (model, field) => h('input', {
         type: 'number', min: 1, step: 1, style: styles.modelTableInput,
         value: valueOf(model, field), placeholder: placeholderOf(model, field), disabled: state.saving,
-        'aria-label': `${model.name ?? model.id} ${t(field)}`,
+        'aria-label': `${model.name ?? model.id} ${t(field === 'maxTokens' ? 'maxOutput' : field)}`,
         onChange: event => edit(model.id, field, event.target.value),
       })
       return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-caps-title' },
