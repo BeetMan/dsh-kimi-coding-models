@@ -164,6 +164,9 @@ window.__ModuleLoader__.load({
       tabModels: 'Models',
       tabSettings: 'Settings',
       tabAbout: 'About',
+      tabAppearance: 'Appearance',
+      appearanceTitle: 'Chat quota appearance',
+      appearanceHint: 'Choose how the quota indicator looks in the chat input. Click a card to select a style.',
       notChecked: 'Not checked yet',
       publishedCount: '{n} published models',
       aboutPackage: 'Package',
@@ -314,6 +317,9 @@ window.__ModuleLoader__.load({
       tabModels: '模型',
       tabSettings: '设置',
       tabAbout: '关于',
+      tabAppearance: '外观',
+      appearanceTitle: '聊天额度外观',
+      appearanceHint: '选择聊天输入框中额度指示器的外观与边框，点击卡片即可选中样式。',
       notChecked: '尚未检查',
       publishedCount: '{n} 个线上模型',
       aboutPackage: '包名',
@@ -746,6 +752,21 @@ window.__ModuleLoader__.load({
         borderRadius: 6, background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)',
         padding: '6px 8px', font: 'inherit', fontSize: 12, fontVariantNumeric: 'tabular-nums',
       },
+      styleCard: {
+        appearance: 'none', font: 'inherit', cursor: 'pointer', display: 'grid', gap: 8,
+        justifyItems: 'center', padding: '12px 8px 10px', borderRadius: 10,
+        border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-1)',
+        color: 'var(--dsw-alias-label-primary)',
+      },
+      styleCardActive: {
+        borderColor: 'var(--dsw-alias-state-business-primary)',
+        boxShadow: '0 0 0 1px var(--dsw-alias-state-business-primary)',
+      },
+      styleCardPreview: {
+        minHeight: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        maxWidth: '100%', overflow: 'hidden',
+      },
+      styleCardName: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' },
     }
 
     function Button({ primary = false, disabled = false, ...props }) {
@@ -1188,6 +1209,27 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function StylePicker({ t, value, border, disabled, onChange }) {
+      const choices = ['badge', 'plain', 'bars', 'rings', 'donut', 'ring', 'bar', 'dot', 'spark']
+      return h('div', {
+        role: 'radiogroup', 'aria-label': t('chatQuotaStyle'),
+        style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(148px, 1fr))', gap: 10 },
+      }, choices.map(style => h('button', {
+        key: style, type: 'button', role: 'radio', 'aria-checked': value === style, disabled,
+        style: { ...styles.styleCard, ...(value === style ? styles.styleCardActive : {}) },
+        onClick: () => onChange(style),
+      },
+      h('span', { style: styles.styleCardPreview },
+        h('span', {
+          'aria-hidden': true,
+          style: {
+            ...(style === 'plain' || border === false ? styles.chatTriggerPlain : styles.chatTrigger),
+            cursor: 'default',
+          },
+        }, h(ChatQuotaTriggerContent, { t, style, usage: PREVIEW_QUOTA }))),
+      h('span', { style: styles.styleCardName }, t(`chatQuotaStyle_${style}`)))))
+    }
+
     function SettingsPanel(props) {
       const { form, t } = props
       const snapshot = React.useSyncExternalStore(
@@ -1307,27 +1349,24 @@ window.__ModuleLoader__.load({
             : [])),
         h('p', { id: 'kimi-coding-platform-hint', style: styles.hint }, t('platformHint')))
       const styleField = () => h('div', { style: styles.field },
-        h('label', { style: styles.label, htmlFor: 'kimi-coding-chatQuotaStyle' }, t('chatQuotaStyle')),
-        h('select', {
-          id: 'kimi-coding-chatQuotaStyle', style: styles.input, value: values.chatQuotaStyle, disabled,
-          'aria-describedby': 'kimi-coding-chatQuotaStyle-hint',
-          onChange: event => edit('chatQuotaStyle', event.target.value),
-        }, ['badge', 'plain', 'bars', 'rings', 'donut', 'ring', 'bar', 'dot', 'spark'].map(style => h('option', { key: style, value: style }, t(`chatQuotaStyle_${style}`)))),
-        h('p', { id: 'kimi-coding-chatQuotaStyle-hint', style: styles.hint }, t('chatQuotaStyleHint')),
-        h('div', { style: styles.stylePreview },
-          h('span', { style: styles.hint }, t('stylePreview')),
-          h('span', {
-            'aria-hidden': true,
-            style: { ...(values.chatQuotaStyle === 'plain' || values.chatQuotaBorder === false ? styles.chatTriggerPlain : styles.chatTrigger), cursor: 'default' },
-          }, h(ChatQuotaTriggerContent, { t, style: values.chatQuotaStyle, usage: PREVIEW_QUOTA }))))
-      return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-settings-title' },
-        h('h2', { id: 'kimi-coding-settings-title', style: styles.heading }, t('settings')),
-        h('p', { style: styles.description }, t('settingsHint')),
+        h('span', { style: styles.label, id: 'kimi-coding-chatQuotaStyle-label' }, t('chatQuotaStyle')),
+        h(StylePicker, {
+          t, value: values.chatQuotaStyle, border: values.chatQuotaBorder, disabled,
+          onChange: style => edit('chatQuotaStyle', style),
+        }),
+        h('p', { id: 'kimi-coding-chatQuotaStyle-hint', style: styles.hint }, t('chatQuotaStyleHint')))
+      const appearance = props.section === 'appearance'
+      return h('section', { style: styles.card, 'aria-labelledby': `kimi-coding-${appearance ? 'appearance' : 'settings'}-title` },
+        h('h2', { id: `kimi-coding-${appearance ? 'appearance' : 'settings'}-title`, style: styles.heading },
+          t(appearance ? 'appearanceTitle' : 'settings')),
+        h('p', { style: styles.description }, t(appearance ? 'appearanceHint' : 'settingsHint')),
         snapshot.status !== 'ready' ? h('p', { style: styles.status }, t(snapshot.status === 'loading' ? 'loading' : 'unavailable')) : h(React.Fragment, null,
           !snapshot.writable ? h('p', { style: styles.hint }, t('readOnly')) : null,
           h('div', { style: styles.fieldGrid },
-            platformField(), textField('endpoint'), textField('baseURL'), textField('usageEndpoint'), textField('apiKeyEnv'), textField('defaultMaxTokens'),
-            checkboxField('syncOnStart'), textField('syncIntervalMinutes'), checkboxField('showChatQuota'), styleField(), checkboxField('chatQuotaBorder')),
+            ...(appearance
+              ? [checkboxField('showChatQuota'), styleField(), checkboxField('chatQuotaBorder')]
+              : [platformField(), textField('endpoint'), textField('baseURL'), textField('usageEndpoint'), textField('apiKeyEnv'), textField('defaultMaxTokens'),
+                checkboxField('syncOnStart'), textField('syncIntervalMinutes')])),
           h('div', { style: styles.saveBar },
             h('div', { style: styles.actions },
               h(Button, { type: 'button', primary: true, disabled: disabled || !dirty, onClick: () => { void save() } },
@@ -1667,9 +1706,9 @@ window.__ModuleLoader__.load({
             : status)))
     }
 
-    const SETTINGS_TABS = ['overview', 'models', 'settings', 'about']
+    const SETTINGS_TABS = ['overview', 'models', 'appearance', 'settings', 'about']
     const SETTINGS_TAB_LABEL = {
-      overview: 'tabOverview', models: 'tabModels', settings: 'tabSettings', about: 'tabAbout',
+      overview: 'tabOverview', models: 'tabModels', appearance: 'tabAppearance', settings: 'tabSettings', about: 'tabAbout',
     }
 
     function SettingsTabs({ t, value, onChange, warnOverview }) {
@@ -1779,6 +1818,7 @@ window.__ModuleLoader__.load({
           h(QuotaPanel, { ...props, onResult: setUsageResult }),
           h(SyncPanel, { ...props, onResult: setSyncResult })) : null,
         tab === 'models' ? h(ModelSettingsPanel, { ...props, syncResult }) : null,
+        tab === 'appearance' ? h(SettingsPanel, { ...props, section: 'appearance' }) : null,
         tab === 'settings' ? h(SettingsPanel, props) : null,
         tab === 'about' ? h(AboutPanel, { ...props, syncResult, usageResult }) : null))
     }
