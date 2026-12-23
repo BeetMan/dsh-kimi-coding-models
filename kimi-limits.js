@@ -1,5 +1,8 @@
 /**
- * Kimi Coding model limits snapshot from @earendil-works/pi-ai 1.6.0.
+ * Kimi Coding model limits snapshot from @earendil-works/pi-ai 1.6.0, plus
+ * models released since: for those the context window comes from the live
+ * listing and the output cap is Kimi's documented `max_completion_tokens`
+ * default (131072).
  *
  * The live listing discloses no output cap, and the pi-ai build bundled with
  * the running DSH may predate a model or carry an older cap. These values are
@@ -17,6 +20,7 @@ const LIMITS = Object.freeze({
   'k3-256k': { contextWindow: 262_144, maxTokens: 131_072 },
   'k3.1-pro': { contextWindow: 1_048_576, maxTokens: 131_072 },
   'k3.1-pro-highspeed': { contextWindow: 1_048_576, maxTokens: 131_072 },
+  'k3.2-flash': { contextWindow: 1_048_576, maxTokens: 131_072 },
   'kimi-for-coding': { contextWindow: 1_048_576, maxTokens: 32_768 },
   'kimi-for-coding-highspeed': { contextWindow: 262_144, maxTokens: 32_768 },
 })

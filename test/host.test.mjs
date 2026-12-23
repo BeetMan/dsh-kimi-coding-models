@@ -114,6 +114,10 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
     assert.equal((await catalog({})).endpoint, `http://${host}/models`)
   }
   await assert.rejects(usage(), { message: 'https://proxy.example/quota answered 403; check the Kimi Coding API key' })
+  // An expired subscription answers 200 with an empty object.
+  quotaBody = {}
+  await assert.rejects(usage(), /no subscription quota; the subscription may be inactive or expired/)
+  quotaBody = undefined
 
   listing = [{ id: 'new' }, {}]
   await assert.rejects(catalog({ apply: true }), /valid id/)

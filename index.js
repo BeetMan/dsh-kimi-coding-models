@@ -271,6 +271,12 @@ async function readUsage(ctx, config, signal) {
   const headers = { accept: 'application/json', 'user-agent': `dsh-kimi-coding-models/${PLUGIN_VERSION}` }
   if (apiKey !== undefined) headers.authorization = `Bearer ${apiKey}`
   const body = await readEndpoint(endpointUrl(config.usageEndpoint), headers, signal)
+  // An inactive or expired subscription answers 200 with an empty object:
+  // there is no quota to report, and inventing one would be wrong.
+  if (body === null || typeof body !== 'object' || Array.isArray(body)
+    || (body.limits === undefined && body.usage === undefined && body.usages === undefined)) {
+    throw new Error('Kimi Coding returned no subscription quota; the subscription may be inactive or expired')
+  }
   const rolling = Array.isArray(body?.limits)
     ? body.limits.find(item => item?.window?.duration === 300 && item?.window?.timeUnit === 'TIME_UNIT_MINUTE') ?? body.limits[0]
     : undefined
