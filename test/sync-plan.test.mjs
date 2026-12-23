@@ -66,10 +66,24 @@ test('new models use the pi-ai limits snapshot while existing capacities survive
 })
 
 test('every snapshot output cap leaves compaction a message budget', () => {
-  for (const id of ['k3', 'k3-256k', 'k3.1-pro', 'k3.1-pro-highspeed', 'kimi-for-coding', 'kimi-for-coding-highspeed']) {
+  for (const id of ['k3', 'k3-256k', 'k3.1-pro', 'k3.1-pro-highspeed', 'k3.2-flash', 'kimi-for-coding', 'kimi-for-coding-highspeed']) {
     const limits = limitsOf(id)
     assert.ok(limits.maxTokens < limits.contextWindow, `${id} output cap must stay below its context window`)
   }
+})
+
+test('a newly discovered K3.2 Flash uses the K3 family caps and keeps its listing capabilities', () => {
+  const flash = [{
+    id: 'k3.2-flash', name: 'Kimi K3.2 Flash', contextWindow: 1048576,
+    input: ['text', 'image'], efforts: { low: 'low', high: 'high', max: 'max' },
+  }]
+  const plan = createSyncPlan(flash, { models: [] }, [], config)
+  const entry = plan.route.models[0]
+  assert.equal(entry.contextWindow, 1048576)
+  assert.equal(entry.maxTokens, 131072)
+  assert.deepEqual(entry.input, ['text', 'image'])
+  assert.deepEqual(entry.reasoningEfforts, { low: 'low', high: 'high', max: 'max' })
+  assert.equal(plan.changed, true)
 })
 
 test('a preserved entry whose output cap fills the context window is repaired', () => {

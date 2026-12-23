@@ -36,7 +36,9 @@ report. Quota reads share a 60-second cache and a single in-flight request per c
 caller never aborts the shared request the other callers are waiting on.
 
 The endpoint is not a stable public API contract, so malformed or changed responses produce an
-error rather than invented values. Only normalized quota fields leave the Host. Upstream user
+error rather than invented values. An inactive or expired subscription answers `200` with an empty
+object; that is reported as "Kimi Coding returned no subscription quota; the subscription may be
+inactive or expired". Only normalized quota fields leave the Host. Upstream user
 IDs, subscription IDs, wallet details, and other account metadata are discarded. Reading quota
 is read-only and does not change the model route.
 
@@ -203,9 +205,11 @@ input modalities, reasoning efforts, and Kimi's OpenAI Chat Completions compatib
 - Synchronization replaces the route's model list with the complete live list, so a model Kimi
   stops publishing is removed on the next sync.
 - The live listing discloses no output cap. For the models known to this plugin version, a newly
-  discovered entry therefore starts from the limits published by `@earendil-works/pi-ai` 1.6.0:
-  `k3`, `k3-256k`, `k3.1-pro`, and `k3.1-pro-highspeed` use a `1048576` or `262144` context window
-  with a `131072` output cap, and `kimi-for-coding*` uses a `32768` output cap. Kimi documents
+  discovered entry therefore starts from the bundled limits snapshot: `k3`, `k3-256k`, `k3.1-pro`,
+  `k3.1-pro-highspeed`, and `k3.2-flash` use a `1048576` or `262144` context window with a `131072`
+  output cap, and `kimi-for-coding*` uses a `32768` output cap. The first four come from
+  `@earendil-works/pi-ai` 1.6.0; `k3.2-flash` follows Kimi's documented `max_completion_tokens`
+  default (`131072`, maximum `1048576`) because that pi-ai snapshot predates it. Kimi documents
   `max_completion_tokens` as `131072` by default with a `1048576` maximum; the cap stays at the
   default, never the maximum, because DSH compaction reserves the completion cap inside the
   context window and a cap that fills the window leaves no message budget. Synchronization repairs
