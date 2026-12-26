@@ -15,8 +15,9 @@ The Host process does not receive `DSH_INSTALL_DIR`; that is a per-shell-tool ov
 official runtime modules the plugin tries, in order: `DSH_INSTALL_DIR`; a directory found by
 walking up from the Host entry point (`process.argv[1]`, symlinks resolved) until one owns
 `node_modules/@deepseek-ai/schemastery`; the packaged Desktop resource paths; the module chain of
-the plugin's own location; and a `dsh` executable found on `PATH` (symlinks resolved). A Node CLI
-launch from a plain shell therefore resolves the installation from its own entry point.
+the plugin's own location; and a `dsh` executable found on `PATH` (symlinks resolved). The plugin
+uses the first directory from which Node can resolve both `@deepseek-ai/schemastery` and
+`@deepseek-ai/dsh-typert-protocol`, even when that directory has no `package.json` of its own.
 
 ## Subscription quota
 

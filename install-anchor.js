@@ -85,9 +85,17 @@ export function installAnchorCandidates({
   ].filter(Boolean)
 }
 
-/** First candidate that is a DSH package anchor or owns its runtime packages. */
+/** A profile can provide schemastery without the protocol needed by apply(). */
 export function findInstallAnchor(options = {}) {
-  const candidates = installAnchorCandidates(options)
-  return candidates.find(path => existsSync(join(path, 'package.json')))
-    ?? candidates.find(path => existsSync(join(path, SCHEMASTERY_MODULE)))
+  const candidates = options.candidates ?? installAnchorCandidates(options)
+  return candidates.find(path => {
+    try {
+      const hostRequire = createRequire(join(path, 'package.json'))
+      hostRequire.resolve('@deepseek-ai/schemastery')
+      hostRequire.resolve('@deepseek-ai/dsh-typert-protocol')
+      return true
+    } catch {
+      return false
+    }
+  })
 }

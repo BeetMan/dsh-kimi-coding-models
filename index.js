@@ -23,7 +23,7 @@ import { findInstallAnchor, installAnchorCandidates } from './install-anchor.js'
 // process has no DSH_INSTALL_DIR (only shell-tool executions receive that
 // overlay), so use the CLI entry point or the packaged Desktop paths as well.
 const installCandidates = installAnchorCandidates()
-const installAnchor = findInstallAnchor()
+const installAnchor = findInstallAnchor({ candidates: installCandidates })
 if (installAnchor === undefined) throw new Error(
   `kimi-coding-models: could not locate the running DSH installation (tried: ${installCandidates.join(', ') || 'nothing'})`,
 )
