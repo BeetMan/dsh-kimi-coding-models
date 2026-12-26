@@ -11,6 +11,14 @@ It also reads the current subscription quota through the `kimi_coding_usage` too
 it on the Settings page — the panel renders the cached reading as soon as it opens and
 refreshes on demand through **Refresh quota**.
 
+The Host process does not receive `DSH_INSTALL_DIR`; that is a per-shell-tool overlay. To load
+official runtime modules the plugin tries, in order: `DSH_INSTALL_DIR`; a directory found by
+walking up from the Host entry point (`process.argv[1]`, symlinks resolved) until one owns
+`node_modules/@deepseek-ai/schemastery`; the packaged Desktop resource paths; the module chain of
+the plugin's own location; and a `dsh` executable found on `PATH` (symlinks resolved). The plugin
+uses the first directory from which Node can resolve both `@deepseek-ai/schemastery` and
+`@deepseek-ai/dsh-typert-protocol`, even when that directory has no `package.json` of its own.
+
 ## Subscription quota
 
 The quota panel reads `https://api.kimi.com/coding/v1/usages` with the same credential

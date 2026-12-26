@@ -4,7 +4,6 @@
  * operation; configuration is persisted through the profile's settings seam.
  */
 import { createRequire } from 'node:module'
-import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -16,22 +15,15 @@ import { limitsOf } from './kimi-limits.js'
 import { appendSample, trendView } from './quota-trend.js'
 import { AUTO_SYNC_TICK_MS, MAX_SYNC_INTERVAL_MINUTES, isAutoSyncDue } from './auto-sync.js'
 import { applyModelSettings, applySyncPlanToConfig, createSyncPlan, isSyncConfirmationCurrent } from './sync-plan.js'
+import { findInstallAnchor, installAnchorCandidates } from './install-anchor.js'
 
 // Linked local bundles resolve modules from their real directory, not the
 // profile's node_modules. Resolve only official runtime packages from the DSH
-// installation so a fresh clone needs no dependency-install step.
-const installCandidates = [
-  // Only shell tool executions receive DSH_INSTALL_DIR: dsh-shell-env builds
-  // that DSH_* overlay per call, so the Host process itself never has it. Keep
-  // it first for CLI and source launches, then accept the packaged Desktop
-  // layouts, whose asar root is itself a valid require anchor.
-  process.env.DSH_INSTALL_DIR,
-  ...process.resourcesPath ? [join(process.resourcesPath, 'app.asar')] : [],
-  ...process.resourcesPath ? [join(process.resourcesPath, 'app')] : [],
-  ...process.resourcesPath ? [join(process.resourcesPath, 'app.asar/dsh/node_modules/@deepseek-ai/dsh')] : [],
-].filter(Boolean)
-const installAnchor = installCandidates.find(path => existsSync(join(path, 'package.json')))
-  ?? installCandidates.find(path => existsSync(join(path, 'node_modules/@deepseek-ai/schemastery')))
+// installation so a fresh clone needs no dependency-install step. The Host
+// process has no DSH_INSTALL_DIR (only shell-tool executions receive that
+// overlay), so use the CLI entry point or the packaged Desktop paths as well.
+const installCandidates = installAnchorCandidates()
+const installAnchor = findInstallAnchor({ candidates: installCandidates })
 if (installAnchor === undefined) throw new Error(
   `kimi-coding-models: could not locate the running DSH installation (tried: ${installCandidates.join(', ') || 'nothing'})`,
 )
