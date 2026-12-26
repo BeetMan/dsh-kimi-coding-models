@@ -4,15 +4,18 @@
  * The Host process does not receive DSH_INSTALL_DIR (that is a per-shell-tool
  * overlay), so a plugin imported by a Node CLI launch must derive the install
  * anchor itself. Walk up from the host entry point until the directory that
- * owns DSH's runtime packages is found.
+ * owns DSH's runtime packages is found. A bare `node -e` import has no entry
+ * point at all, so the module's own resolution and a `dsh` on PATH are tried
+ * as later fallbacks.
  */
 import { existsSync, realpathSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { delimiter, dirname, join } from 'node:path'
 
 const SCHEMASTERY_MODULE = 'node_modules/@deepseek-ai/schemastery'
 const MAX_WALK_DEPTH = 12
 
-/** Directories between a CLI entry point and the root that owns DSH packages. */
+/** Directories between an entry file and the root that owns DSH packages. */
 export function argvInstallAnchors(argv1, fs = { realpathSync, existsSync }) {
   if (typeof argv1 !== 'string' || argv1.length === 0) return []
   let dir
@@ -31,8 +34,42 @@ export function argvInstallAnchors(argv1, fs = { realpathSync, existsSync }) {
   return anchors
 }
 
+/** Anchor candidates reachable through the module's own `node_modules` chain. */
+export function moduleInstallAnchors(from = import.meta.url) {
+  try {
+    return argvInstallAnchors(createRequire(from).resolve('@deepseek-ai/schemastery'))
+  } catch {
+    return []
+  }
+}
+
+/** Anchor candidates reachable through a `dsh` executable on PATH. */
+
+export function pathInstallAnchors(envPath = process.env.PATH) {
+  if (typeof envPath !== 'string' || envPath.length === 0) return []
+  const names = process.platform === 'win32' ? ['dsh.cmd', 'dsh'] : ['dsh']
+  const anchors = []
+  const seen = new Set()
+  for (const dir of envPath.split(delimiter)) {
+    if (dir.length === 0) continue
+    for (const name of names) {
+      for (const anchor of argvInstallAnchors(join(dir, name))) {
+        if (seen.has(anchor)) continue
+        seen.add(anchor)
+        anchors.push(anchor)
+      }
+    }
+  }
+  return anchors
+}
+
 /** Installation anchor candidates in priority order. */
-export function installAnchorCandidates({ env = process.env, argv1 = process.argv[1], resourcesPath = process.resourcesPath } = {}) {
+export function installAnchorCandidates({
+  env = process.env,
+  argv1 = process.argv[1],
+  resourcesPath = process.resourcesPath,
+  moduleUrl = import.meta.url,
+} = {}) {
   return [
     env.DSH_INSTALL_DIR,
     ...argvInstallAnchors(argv1),
@@ -43,6 +80,8 @@ export function installAnchorCandidates({ env = process.env, argv1 = process.arg
           join(resourcesPath, 'app.asar/dsh/node_modules/@deepseek-ai/dsh'),
         ]
       : []),
+    ...moduleInstallAnchors(moduleUrl),
+    ...pathInstallAnchors(env.PATH ?? env.Path ?? ''),
   ].filter(Boolean)
 }
 

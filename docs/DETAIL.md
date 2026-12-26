@@ -12,10 +12,11 @@ it on the Settings page — the panel renders the cached reading as soon as it o
 refreshes on demand through **Refresh quota**.
 
 The Host process does not receive `DSH_INSTALL_DIR`; that is a per-shell-tool overlay. To load
-official runtime modules the plugin takes the first of: `DSH_INSTALL_DIR`, a directory found by
+official runtime modules the plugin tries, in order: `DSH_INSTALL_DIR`; a directory found by
 walking up from the Host entry point (`process.argv[1]`, symlinks resolved) until one owns
-`node_modules/@deepseek-ai/schemastery`, or the packaged Desktop resource paths. A Node CLI launch
-from a plain shell therefore resolves the installation from its own `dsh` entry.
+`node_modules/@deepseek-ai/schemastery`; the packaged Desktop resource paths; the module chain of
+the plugin's own location; and a `dsh` executable found on `PATH` (symlinks resolved). A Node CLI
+launch from a plain shell therefore resolves the installation from its own entry point.
 
 ## Subscription quota
 
