@@ -1831,7 +1831,7 @@ window.__ModuleLoader__.load({
         ctx.effect(async () => { await ready }, 'kimi-coding-models: remote')
         // A custom Remote namespace must be injected on a child Context after
         // $mount; reading it through this parent ctx throws "without inject".
-        ctx.inject(['configForms', 'remote.kimiCodingModels'], (remoteCtx) => {
+        ctx.inject(['configForms', 'remote:kimiCodingModels'], (remoteCtx) => {
           const form = remoteCtx.configForms.get(ENTRY)
           const call = async (method, ...args) => {
             await ready
@@ -1862,7 +1862,7 @@ window.__ModuleLoader__.load({
             name: 'settings.section.icon', id: ENTRY, order: 65, locale: NS,
           }, SectionIcon))), 'kimi-coding-models: settings icon')
           // Match the model-aware composer integration used by OpenCode Go.
-          remoteCtx.inject(['modelDirectories', 'sessions', 'remote.session'], (scope) => {
+          remoteCtx.inject(['modelDirectories', 'sessions', 'remote:session'], (scope) => {
             scope.slots.inject('conversation.input.right', () => scope.slots.register({
               name: 'conversation.input.right', id: 'kimi-coding-usage', order: 900, locale: NS,
               inject: sessionId => ({
