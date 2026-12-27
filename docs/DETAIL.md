@@ -210,6 +210,10 @@ input modalities, reasoning efforts, and Kimi's OpenAI Chat Completions compatib
 
 ## Limitations
 
+- A direct `node -e` import can fail when it relies on `PATH` alone to locate DSH. On macOS,
+  plain Node cannot load the Desktop runtime from Electron's `app.asar`. On Windows, npm's
+  global `dsh.cmd` points to a CLI entry below the launcher directory, outside the plugin's
+  upward search. Normal Desktop and `dsh` launches are unaffected.
 - Synchronization replaces the route's model list with the complete live list, so a model Kimi
   stops publishing is removed on the next sync.
 - The live listing discloses no output cap. For the models known to this plugin version, a newly
