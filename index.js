@@ -943,7 +943,8 @@ export async function apply(ctx, config) {
   // saved interval takes effect without reloading the plugin. The tick is one
   // minute; the configured interval decides when a sync is actually due, and
   // the first enabled tick runs one immediately.
-  ctx.inject(['timer'], (timerScope) => {
+  // DSH 0.4 moved the timer service to the std namespace.
+  ctx.inject(['std:timer'], (timerScope) => {
     timerScope.effect(() => {
       let lastAttemptAt = 0
       const tick = () => {

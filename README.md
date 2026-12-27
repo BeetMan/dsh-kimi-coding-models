@@ -20,7 +20,7 @@ The UI and tools call the same Host operations. Model changes are saved through 
 
 ## Requirements
 
-- DeepSeek Harness `>= 0.2.2-rc.5`
+- DeepSeek Harness `>= 0.4.0-rc.1`
 - A profile using `@deepseek-ai/dsh-llm-pi-ai` with a `kimi-coding` route
 - A Kimi Coding subscription credential referenced by `KIMI_CODING_API_KEY` (or your configured reference)
 
