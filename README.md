@@ -9,7 +9,7 @@ A DeepSeek Harness bundle that keeps your profile's `kimi-coding` route in step 
 
 - **Live catalog sync** — compare the `kimi-coding` route against Kimi Coding's published models; sync manually, on startup, or on a configurable interval. Removals are confirmed before anything is written.
 - **Per-model limits** — edit each model's context window and output cap in a table. Unchanged fields inherit the catalog values; pinned models survive a sync even if the catalog drops them.
-- **Subscription quota** — 5-hour rolling and 7-day quota cards with large percentages, reset countdowns, sampled trend sparklines and a pace-based exhaustion estimate. The cards change tone as usage climbs.
+- **Subscription quota** — 5-hour rolling plus weekly or monthly quota cards, with large percentages, reset countdowns, sampled trend sparklines and a pace-based exhaustion estimate. The cards change tone as usage climbs.
 - **Chat quota pill** — a compact indicator beside the chat input while the conversation uses `kimi-coding`. Pick one of **nine styles** in the Appearance tab, preview every style live, and open its detail popover for both windows.
 - **Tabbed settings** — **Overview**, **Models**, **Appearance**, **Settings** and **About**; the header carries a live status chip and unsaved changes stay visible with sticky save bars.
 - **Agent tools** — `kimi_coding_models`, `kimi_coding_usage` and `kimi_coding_model_settings`, sharing the same Host operations as the UI.
@@ -77,7 +77,7 @@ kimi_coding_model_settings({})
 | Tool | Purpose |
 | --- | --- |
 | `kimi_coding_models` | Read the live catalog and compare it with this profile's route; `apply: true` writes the synced list. |
-| `kimi_coding_usage` | Read the 5-hour rolling and 7-day subscription quota, with trend and exhaustion estimates. Pass `force: true` to bypass the 60-second cache. |
+| `kimi_coding_usage` | Read the 5-hour rolling and weekly or monthly subscription quota, with trend and exhaustion estimates. Pass `force: true` to bypass the 60-second cache. |
 | `kimi_coding_model_settings` | List the route's models and their limits; supply `{ models: [{ id, contextWindow?, maxTokens? }] }` to change them. |
 
 See [the detailed behavior and limitations](https://github.com/BeetMan/dsh-kimi-coding-models/blob/main/docs/DETAIL.md) for the full setup, quota data flow and advanced settings.

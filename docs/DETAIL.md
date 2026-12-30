@@ -26,7 +26,18 @@ reference and normalizes two windows:
 
 - the **5-hour rolling window**, with its used percentage, reset time, a live countdown to that reset, a
   sampled mini trend, and a pace-based estimate of when the window fills;
-- the **7-day quota**, with the same facts.
+- the plan's **second quota window**, with the same facts: the **7-day quota** when the plan still has a
+  weekly pool, or the shared **monthly quota** when Kimi reports `limit_month_total` without `limit_7d`.
+
+Kimi's older payloads carry a legacy `usage`/`limits` block and a ratio map under `usages`; newer plans
+may send only `usages`. A usable `limit_7d` ratio selects the weekly second window. When it is absent
+and `limit_month_total.used_ratio` is present, the second window is monthly and the legacy `usage`
+block is ignored because it is only a placeholder on those plans. `limit_month_code` is the
+Code-typed share of the monthly pool, not a separate allowance, so it is not displayed. The wire field
+named `weekly` still carries the second window for compatibility; `weeklyKind` (`weekly` or
+`monthly`) tells the UI which label to use. Consumption is computed from `used` or `used_ratio`, or
+from `limit - remaining` when an older block omits both. Ratio-only windows use a 100-unit scale so
+the used percentage and remaining fraction are still reportable.
 
 Every successful read appends a sample to a local history file
 (`~/.dsh/kimi-coding-quota-history/<context>.json`, seven-day retention, one sample every 45 seconds at most).
@@ -71,7 +82,8 @@ interchangeable, so the credential reference must hold an overseas-platform key.
 ## Chat-window quota
 
 While the current conversation uses the `kimi-coding` provider, a compact quota pill appears at
-the right side of the chat input. It shows the used percentage for the 5-hour and 7-day windows.
+the right side of the chat input. It shows the used percentage for the 5-hour window and the plan's
+weekly or monthly second window (labeled `7d` or `mo` in English, `7 天` or `月度` in Chinese).
 Selecting it opens the same normalized details as the Settings page, including reset times, a live
 countdown to each reset, and a manual refresh action.
 
@@ -82,7 +94,7 @@ result with an explicit stale notice. Switching away from `kimi-coding` hides th
 Settings controls this integration. **Chat quota style** offers a bordered badge, plain text,
 compact dual progress bars, a progress ring, a single progress bar, or a status dot that turns
 warning-colored from 70% and error-colored from 90% rolling usage; the ring, bar, and dot styles
-show the rolling window and keep the weekly figure in the popover and tooltip. **Chat quota
+show the rolling window and keep the second window's figure in the popover and tooltip. **Chat quota
 border** switches the bordered pill on or off (plain text always stays borderless), with a live
 preview before saving.
 

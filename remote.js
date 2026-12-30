@@ -159,8 +159,12 @@ export function parseUsageResult(value) {
     || typeof value.checkedAt !== 'string' || !Number.isFinite(Date.parse(value.checkedAt))) {
     throw new Error('Invalid Kimi Coding quota result')
   }
+  if (value.weeklyKind !== undefined && value.weeklyKind !== 'weekly' && value.weeklyKind !== 'monthly') {
+    throw new Error('Invalid Kimi Coding quota weeklyKind')
+  }
   return {
     checkedAt: value.checkedAt,
+    weeklyKind: value.weeklyKind ?? 'weekly',
     rolling: parseQuotaWindow(value.rolling, 'rolling'),
     weekly: parseQuotaWindow(value.weekly, 'weekly'),
     ...typeof value.membership === 'string' ? { membership: value.membership } : {},

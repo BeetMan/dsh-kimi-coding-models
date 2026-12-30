@@ -19,6 +19,7 @@ window.__ModuleLoader__.load({
       chatQuotaBorder: true,
     }
     const PREVIEW_QUOTA = {
+      weeklyKind: 'weekly',
       rolling: { usedPercent: 18 },
       weekly: { usedPercent: 32 },
       trend: {
@@ -80,12 +81,13 @@ window.__ModuleLoader__.load({
       exhaustionSoon: 'At this pace, full in less than a minute',
       exhaustionMinutes: 'At this pace, full in ~{n} min',
       exhaustionHours: 'At this pace, full in ~{n}h',
-      quotaHint: 'Read the current 5-hour rolling window and 7-day subscription quota.',
+      quotaHint: 'Read the current 5-hour rolling window and weekly or monthly subscription quota.',
       refreshQuota: 'Refresh quota',
       refreshingQuota: 'Reading quota…',
       quotaFirst: 'Reading the latest subscription usage…',
       rollingQuota: '5-hour rolling window',
       weeklyQuota: '7-day quota',
+      monthlyQuota: 'Monthly quota',
       used: 'used',
       remaining: 'remaining',
       resetsAt: 'Resets',
@@ -124,6 +126,7 @@ window.__ModuleLoader__.load({
       chatQuotaBorderHint: 'Draws the bordered pill around the chat quota indicator. Plain text always stays borderless.',
       chatRollingShort: '5h',
       chatWeeklyShort: '7d',
+      chatMonthlyShort: 'mo',
       chatLoading: '…',
       chatUnavailable: 'Quota unavailable',
       quotaTimeout: 'Quota request timed out. Try refreshing again.',
@@ -233,12 +236,13 @@ window.__ModuleLoader__.load({
       exhaustionSoon: '按当前速率，不到 1 分钟就会用尽',
       exhaustionMinutes: '按当前速率约 {n} 分钟后用尽',
       exhaustionHours: '按当前速率约 {n} 小时后用尽',
-      quotaHint: '读取当前 5 小时滚动窗口和 7 天订阅额度。',
+      quotaHint: '读取当前 5 小时滚动窗口，以及周度或月度订阅额度。',
       refreshQuota: '刷新额度',
       refreshingQuota: '正在读取额度…',
       quotaFirst: '正在读取最新订阅用量…',
       rollingQuota: '5 小时滚动窗口',
       weeklyQuota: '7 天额度',
+      monthlyQuota: '月度额度',
       used: '已用',
       remaining: '剩余',
       resetsAt: '重置时间',
@@ -277,6 +281,7 @@ window.__ModuleLoader__.load({
       chatQuotaBorderHint: '为聊天额度指示器绘制带边框的胶囊外观；纯文本样式始终无边框。',
       chatRollingShort: '5 小时',
       chatWeeklyShort: '7 天',
+      chatMonthlyShort: '月度',
       chatLoading: '…',
       chatUnavailable: '额度不可用',
       quotaTimeout: '额度请求超时，请重新刷新。',
@@ -415,6 +420,9 @@ window.__ModuleLoader__.load({
         || typeof value.checkedAt !== 'string' || !Number.isFinite(Date.parse(value.checkedAt))) {
         throw new Error('Invalid Kimi Coding quota result')
       }
+      if (value.weeklyKind !== undefined && value.weeklyKind !== 'weekly' && value.weeklyKind !== 'monthly') {
+        throw new Error('Invalid Kimi Coding quota weeklyKind')
+      }
       const parseTrend = (trend) => {
         if (trend === null || typeof trend !== 'object' || Array.isArray(trend)
           || !Array.isArray(trend.rolling) || !Array.isArray(trend.weekly)
@@ -434,6 +442,7 @@ window.__ModuleLoader__.load({
       }
       return {
         checkedAt: value.checkedAt,
+        weeklyKind: value.weeklyKind ?? 'weekly',
         rolling: parseQuotaWindow(value.rolling, 'rolling'),
         weekly: parseQuotaWindow(value.weekly, 'weekly'),
         ...typeof value.membership === 'string' ? { membership: value.membership } : {},
@@ -1106,6 +1115,12 @@ window.__ModuleLoader__.load({
       return 'var(--dsw-alias-state-business-primary)'
     }
 
+    function secondWindowKey(value, short = false) {
+      const monthly = value?.weeklyKind === 'monthly'
+      if (short) return monthly ? 'chatMonthlyShort' : 'chatWeeklyShort'
+      return monthly ? 'monthlyQuota' : 'weeklyQuota'
+    }
+
     function QuotaWindow({ t, label, value, getLocale, spark, exhaustionHours, compact = false }) {
       const now = useNow()
       const percent = Math.max(0, Math.min(100, value.usedPercent))
@@ -1192,7 +1207,7 @@ window.__ModuleLoader__.load({
               spark: result.trend?.rolling, exhaustionHours: result.trend?.rollingHoursToExhaustion,
             }),
             h(QuotaWindow, {
-              t, label: t('weeklyQuota'), value: result.weekly, getLocale: props.getLocale,
+              t, label: t(secondWindowKey(result)), value: result.weekly, getLocale: props.getLocale,
               spark: result.trend?.weekly, exhaustionHours: result.trend?.weeklyHoursToExhaustion,
             })),
           result.membership ? h('p', { style: styles.status }, `${t('membership')}: ${result.membership}`) : null,
@@ -1423,8 +1438,10 @@ window.__ModuleLoader__.load({
     }
 
     function ChatQuotaTriggerContent({ t, style, usage, label, stale = false }) {
+      const secondKey = secondWindowKey(usage, true)
+      const second = t(secondKey)
       const text = label ?? (usage
-        ? `${t('chatRollingShort')} ${Math.round(usage.rolling.usedPercent)}% · ${t('chatWeeklyShort')} ${Math.round(usage.weekly.usedPercent)}%`
+        ? `${t('chatRollingShort')} ${Math.round(usage.rolling.usedPercent)}% · ${second} ${Math.round(usage.weekly.usedPercent)}%`
         : '')
       if (style === 'bars' && usage) {
         const bar = (field, labelKey) => {
@@ -1436,7 +1453,7 @@ window.__ModuleLoader__.load({
             h('span', null, `${percent}%`))
         }
         return h('span', { style: styles.chatBars },
-          bar('rolling', 'chatRollingShort'), bar('weekly', 'chatWeeklyShort'), stale ? h('span', null, '*') : null)
+          bar('rolling', 'chatRollingShort'), bar('weekly', secondKey), stale ? h('span', null, '*') : null)
       }
       if (style === 'rings' && usage) {
         const ringItem = (field, labelKey) => {
@@ -1447,7 +1464,7 @@ window.__ModuleLoader__.load({
             h('span', { style: styles.chatText }, `${percent}%`))
         }
         return h('span', { style: styles.chatBars },
-          ringItem('rolling', 'chatRollingShort'), ringItem('weekly', 'chatWeeklyShort'),
+          ringItem('rolling', 'chatRollingShort'), ringItem('weekly', secondKey),
           stale ? h('span', null, '*') : null)
       }
       if (style === 'donut' && usage) {
@@ -1461,7 +1478,7 @@ window.__ModuleLoader__.load({
           ringArc(weekly, 3.5, 9, quotaTone(weekly), 2)),
           h('span', {
             style: styles.chatText,
-            title: `${t('chatRollingShort')} ${rolling}% · ${t('chatWeeklyShort')} ${weekly}%`,
+            title: `${t('chatRollingShort')} ${rolling}% · ${second} ${weekly}%`,
           }, `${rolling}% · ${weekly}%`),
           stale ? h('span', null, '*') : null)
       }
@@ -1471,7 +1488,7 @@ window.__ModuleLoader__.load({
           h(MiniSpark, { points: usage.trend?.rolling, tone: quotaTone(percent) }),
           h('span', {
             style: styles.chatText,
-            title: `${t('chatRollingShort')} ${percent}% · ${t('chatWeeklyShort')} ${Math.round(usage.weekly.usedPercent)}%`,
+            title: `${t('chatRollingShort')} ${percent}% · ${second} ${Math.round(usage.weekly.usedPercent)}%`,
           }, `${percent}%`),
           stale ? h('span', null, '*') : null)
       }
@@ -1639,8 +1656,9 @@ window.__ModuleLoader__.load({
       const usage = state.usage
       const rolling = usage ? `${Math.round(usage.rolling.usedPercent)}%` : null
       const weekly = usage ? `${Math.round(usage.weekly.usedPercent)}%` : null
+      const second = usage ? t(secondWindowKey(usage, true)) : ''
       const label = usage
-        ? `${t('chatRollingShort')} ${rolling} · ${t('chatWeeklyShort')} ${weekly}${state.error ? ' · *' : ''}`
+        ? `${t('chatRollingShort')} ${rolling} · ${second} ${weekly}${state.error ? ' · *' : ''}`
         : state.error ? t('chatUnavailable') : t('chatLoading')
       const fullLabel = `${t('quota')}: ${label}`
       const triggerStyle = props.pillStyle === 'plain' || props.pillBorder === false ? styles.chatTriggerPlain : styles.chatTrigger
@@ -1680,7 +1698,7 @@ window.__ModuleLoader__.load({
             spark: usage.trend?.rolling, exhaustionHours: usage.trend?.rollingHoursToExhaustion, compact: true,
           }),
           h(QuotaWindow, {
-            t, label: t('weeklyQuota'), value: usage.weekly, getLocale: props.getLocale,
+            t, label: t(secondWindowKey(usage)), value: usage.weekly, getLocale: props.getLocale,
             spark: usage.trend?.weekly, exhaustionHours: usage.trend?.weeklyHoursToExhaustion, compact: true,
           }),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(usage.checkedAt).toLocaleString(props.getLocale?.())}`)) : null) : null)

@@ -237,12 +237,17 @@ function quotaNumber(value) {
 
 /** Normalize one quota window without retaining account or wallet metadata. */
 function quotaWindow(detail, usedRatio, fallbackResetAt, durationMinutes) {
-  const limit = quotaNumber(detail?.limit)
-  if (limit === undefined) throw new Error('the quota response did not provide a usable limit')
   const ratio = quotaNumber(usedRatio)
-  const used = quotaNumber(detail?.used) ?? (ratio === undefined ? undefined : ratio * limit)
+  // Ratio-only payloads omit absolute counts. A 100-unit scale preserves the
+  // reported percentage and lets the tool show the same consumption facts.
+  const limit = quotaNumber(detail?.limit) ?? (ratio === undefined ? undefined : 100)
+  if (limit === undefined) throw new Error('the quota response did not provide a usable limit')
+  const remainingField = quotaNumber(detail?.remaining)
+  const used = quotaNumber(detail?.used)
+    ?? (ratio !== undefined ? ratio * limit
+      : remainingField === undefined ? undefined : Math.max(0, limit - remainingField))
   if (used === undefined) throw new Error('the quota response did not provide usable consumption')
-  const remaining = quotaNumber(detail?.remaining) ?? Math.max(0, limit - used)
+  const remaining = remainingField ?? Math.max(0, limit - used)
   const resetAt = detail?.resetTime ?? fallbackResetAt
   if (typeof resetAt !== 'string' || !Number.isFinite(Date.parse(resetAt))) {
     throw new Error('the quota response did not provide a usable reset time')
@@ -276,10 +281,19 @@ async function readUsage(ctx, config, signal) {
   const durationMinutes = duration === undefined ? 300
     : rolling?.window?.timeUnit === 'TIME_UNIT_HOUR' ? duration * 60 : duration
   const membership = body?.user?.membership?.level
+  const weeklyRatio = quotaNumber(body?.usages?.limit_7d?.used_ratio)
+  const monthlyRatio = quotaNumber(body?.usages?.limit_month_total?.used_ratio)
+  // Kimi's newer plans have no weekly pool: `usage` is a fixed placeholder
+  // and the real second window is the shared monthly allowance. Prefer a
+  // usable limit_7d ratio; otherwise show limit_month_total when present.
+  const weeklyKind = weeklyRatio === undefined && monthlyRatio !== undefined ? 'monthly' : 'weekly'
   return {
     checkedAt: new Date().toISOString(),
     rolling: quotaWindow(rolling?.detail, body?.usages?.limit_5h?.used_ratio, body?.usages?.limit_5h?.reset_time, durationMinutes),
-    weekly: quotaWindow(body?.usage, body?.usages?.limit_7d?.used_ratio, body?.usages?.limit_7d?.reset_time),
+    weeklyKind,
+    weekly: weeklyKind === 'monthly'
+      ? quotaWindow(undefined, monthlyRatio, body?.usages?.limit_month_total?.reset_time, 30 * 24 * 60)
+      : quotaWindow(body?.usage, weeklyRatio, body?.usages?.limit_7d?.reset_time),
     ...typeof membership === 'string' && membership.length > 0 ? { membership } : {},
   }
 }
@@ -525,16 +539,18 @@ function exhaustionDuration(hours) {
 function formatUsageReport(value) {
   const format = (label, window) => `${label}: ${window.usedPercent.toFixed(1)}% used, `
     + `${window.remaining}/${window.limit} remaining; resets ${window.resetAt}`
+  const secondLabel = value.weeklyKind === 'monthly' ? 'monthly quota' : '7-day quota'
+  const secondWindow = value.weeklyKind === 'monthly' ? 'monthly' : '7-day'
   const lines = [
     format('5-hour rolling quota', value.rolling),
-    format('7-day quota', value.weekly),
+    format(secondLabel, value.weekly),
     `Checked ${value.checkedAt}`,
   ]
   if (value.trend?.rollingHoursToExhaustion != null) {
     lines.push(`At the current pace the 5-hour window fills in ${exhaustionDuration(value.trend.rollingHoursToExhaustion)}.`)
   }
   if (value.trend?.weeklyHoursToExhaustion != null) {
-    lines.push(`At the current pace the 7-day window fills in ${exhaustionDuration(value.trend.weeklyHoursToExhaustion)}.`)
+    lines.push(`At the current pace the ${secondWindow} window fills in ${exhaustionDuration(value.trend.weeklyHoursToExhaustion)}.`)
   }
   if (value.membership !== undefined) lines.push(`Membership: ${value.membership}`)
   return lines.join('\n')
@@ -819,9 +835,9 @@ export async function apply(ctx, config) {
 
   ctx.tools.register({
     name: 'kimi_coding_usage',
-    description: "Read the current Kimi Coding subscription quota: the 5-hour rolling window and 7-day quota, "
-      + 'including used percentage, reset times, and trend. Results are cached for 60 seconds; pass force to bypass. '
-      + 'This is read-only.',
+    description: "Read the current Kimi Coding subscription quota: the 5-hour rolling window and the plan's "
+      + '7-day or monthly quota, including used percentage, reset times, and trend. Results are cached for '
+      + '60 seconds; pass force to bypass. This is read-only.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -836,11 +852,12 @@ export async function apply(ctx, config) {
       schema: {
         type: 'object',
         additionalProperties: false,
-        required: ['checkedAt', 'rolling', 'weekly'],
+        required: ['checkedAt', 'rolling', 'weekly', 'weeklyKind'],
         properties: {
           checkedAt: { type: 'string' },
           rolling: QUOTA_WINDOW_SCHEMA,
           weekly: QUOTA_WINDOW_SCHEMA,
+          weeklyKind: { type: 'string', enum: ['weekly', 'monthly'] },
           membership: { type: 'string' },
           trend: {
             type: 'object',

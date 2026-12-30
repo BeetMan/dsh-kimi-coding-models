@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseModelsInput, parseModelsResult, REMOTE } from '../remote.js'
+import { parseModelsInput, parseModelsResult, parseUsageResult, REMOTE } from '../remote.js'
 
 test('model list parsing keeps only normalized, non-secret fields', () => {
   const parsed = parseModelsResult({
@@ -41,4 +41,13 @@ test('model-limit edits accept positive integers and null but reject other value
 test('Remote descriptors expose the model list and cap-editing methods', () => {
   const methods = REMOTE.descriptors.map(descriptor => descriptor.method).sort()
   assert.deepEqual(methods, ['models', 'read', 'saveModels', 'sync', 'usage'])
+})
+
+test('quota result parsing keeps the second-window kind and defaults old hosts to weekly', () => {
+  const window = { limit: 100, used: 10, remaining: 90, usedPercent: 10, resetAt: '2027-01-21T03:25:04Z' }
+  const base = { checkedAt: '2026-12-30T03:25:04Z', rolling: window, weekly: window }
+  assert.equal(parseUsageResult({ ...base, weeklyKind: 'monthly' }).weeklyKind, 'monthly')
+  assert.equal(parseUsageResult({ ...base, weeklyKind: 'weekly' }).weeklyKind, 'weekly')
+  assert.equal(parseUsageResult(base).weeklyKind, 'weekly')
+  assert.throws(() => parseUsageResult({ ...base, weeklyKind: 'quarterly' }), /weeklyKind/)
 })

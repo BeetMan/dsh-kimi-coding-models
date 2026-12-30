@@ -252,12 +252,92 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
   }
 
   const quota = await usage({ force: true })
+  assert.equal(quota.weeklyKind, 'weekly')
   for (const [hours, duration] of [[1 / 120, 'less than a minute'], [1 / 60, '~1 min'], [1 / 3, '~20 min'], [1, '~1h']]) {
     const trend = { rollingHoursToExhaustion: hours, weeklyHoursToExhaustion: hours }
     const [report] = tools.get('kimi_coding_usage').output.render({}, { ...quota, trend })
     for (const label of ['5-hour', '7-day']) {
       assert.ok(report.text.includes(`the ${label} window fills in ${duration}.`))
     }
+  }
+
+  // New plans expose only 5-hour and monthly ratios. Their legacy `usage`
+  // block is a placeholder and must not be shown as a 7-day window.
+  {
+    const R = '2026-12-30T04:25:03Z'
+    const RM = '2027-01-21T03:25:04Z'
+    quotaBody = {
+      usage: { limit: '100', remaining: '100', resetTime: '2027-01-01T03:25:04.299191Z' },
+      limits: [{
+        window: { duration: 300, timeUnit: 'TIME_UNIT_MINUTE' },
+        detail: { limit: '100', used: '15', remaining: '85', resetTime: '2026-12-30T04:25:04.299191Z' },
+      }],
+      usages: {
+        limit_5h: { used_ratio: 0.1486, reset_time: R },
+        limit_month_total: { used_ratio: 0.0246, reset_time: RM },
+        limit_month_code: { used_ratio: 0.0238, reset_time: RM },
+      },
+    }
+    const monthly = await usage({ force: true })
+    assert.equal(monthly.weeklyKind, 'monthly')
+    assert.ok(Math.abs(monthly.rolling.usedPercent - 14.86) < 1e-9)
+    assert.equal(monthly.weekly.limit, 100)
+    assert.equal(monthly.weekly.used, 2.46)
+    assert.equal(monthly.weekly.remaining, 97.54)
+    assert.equal(monthly.weekly.usedPercent, 2.46)
+    assert.equal(monthly.weekly.resetAt, RM)
+    assert.equal(monthly.weekly.durationMinutes, 43200)
+    const [report] = tools.get('kimi_coding_usage').output.render({}, {
+      ...monthly,
+      trend: {
+        rolling: [], weekly: [],
+        rollingHoursToExhaustion: null, weeklyHoursToExhaustion: 2,
+      },
+    })
+    assert.match(report.text, /monthly quota: 2\.5% used, 97\.54\/100 remaining; resets 2027-01-21T03:25:04Z/)
+    assert.match(report.text, /monthly window fills in ~2h/)
+    assert.doesNotMatch(report.text, /7-day/)
+  }
+
+  // A remaining-only legacy usage block still resolves consumption.
+  {
+    const R = '2026-12-30T04:25:03Z'
+    const RW = '2027-01-01T03:25:04.299191Z'
+    quotaBody = {
+      usage: { limit: '100', remaining: '100', resetTime: RW },
+      usages: { limit_5h: { used_ratio: 0.1, reset_time: R } },
+    }
+    const remainingOnly = await usage({ force: true })
+    assert.equal(remainingOnly.weeklyKind, 'weekly')
+    assert.equal(remainingOnly.weekly.used, 0)
+    assert.equal(remainingOnly.weekly.remaining, 100)
+    assert.equal(remainingOnly.weekly.usedPercent, 0)
+    assert.equal(remainingOnly.weekly.resetAt, RW)
+    assert.equal(remainingOnly.rolling.limit, 100)
+    assert.equal(remainingOnly.rolling.usedPercent, 10)
+  }
+
+  // Ratio-only payloads without limits[] or the legacy usage block also parse.
+  {
+    const R = '2026-12-30T04:25:03Z'
+    const RM = '2027-01-21T03:25:04Z'
+    quotaBody = {
+      usages: {
+        limit_5h: { used_ratio: 0.2, reset_time: R },
+        limit_month_total: { used_ratio: 0.5, reset_time: RM },
+      },
+    }
+    const ratioOnly = await usage({ force: true })
+    assert.equal(ratioOnly.weeklyKind, 'monthly')
+    assert.equal(ratioOnly.rolling.limit, 100)
+    assert.equal(ratioOnly.rolling.used, 20)
+    assert.equal(ratioOnly.rolling.remaining, 80)
+    assert.equal(ratioOnly.rolling.durationMinutes, 300)
+    assert.equal(ratioOnly.weekly.limit, 100)
+    assert.equal(ratioOnly.weekly.used, 50)
+    assert.equal(ratioOnly.weekly.remaining, 50)
+    assert.equal(ratioOnly.weekly.resetAt, RM)
+    assert.equal(ratioOnly.weekly.durationMinutes, 43200)
   }
 
   // A same-millisecond reading replaces the curve endpoint.
