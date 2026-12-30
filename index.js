@@ -538,7 +538,7 @@ function exhaustionDuration(hours) {
 /** Model-facing quota report. */
 function formatUsageReport(value) {
   const format = (label, window) => `${label}: ${window.usedPercent.toFixed(1)}% used, `
-    + `${window.remaining}/${window.limit} remaining; resets ${window.resetAt}`
+    + `${Number(window.remaining.toFixed(2))}/${window.limit} remaining; resets ${window.resetAt}`
   const secondLabel = value.weeklyKind === 'monthly' ? 'monthly quota' : '7-day quota'
   const secondWindow = value.weeklyKind === 'monthly' ? 'monthly' : '7-day'
   const lines = [
@@ -692,6 +692,7 @@ export async function apply(ctx, config) {
     const current = {
       t: now,
       rollingPercent: value.rolling.usedPercent,
+      weeklyKind: value.weeklyKind,
       weeklyPercent: value.weekly.usedPercent,
       rollingResetAt: value.rolling.resetAt,
       weeklyResetAt: value.weekly.resetAt,

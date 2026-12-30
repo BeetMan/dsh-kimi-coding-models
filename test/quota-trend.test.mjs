@@ -85,3 +85,33 @@ test('trendView caps the series and nulls missing projections', () => {
   assert.equal(view.weeklyHoursToExhaustion, null)
   assert.equal(trendView([], 60, now), undefined)
 })
+
+test('switching between weekly and monthly quotas restarts only the second series', () => {
+  const now = Date.parse(RESET) - 3 * 60 * 60 * 1000
+  const history = [
+    sample(now - 4 * 60_000, 10, 80), // Older history has no weeklyKind.
+    { ...sample(now - 3 * 60_000, 11, 85), weeklyKind: 'weekly' },
+  ]
+  assert.deepEqual(trendView(history).weekly, [80, 85])
+  history.push(
+    { ...sample(now - 2 * 60_000, 12, 2.46, RESET, NEXT_RESET), weeklyKind: 'monthly' },
+    { ...sample(now - 60_000, 13, 3, RESET, NEXT_RESET), weeklyKind: 'monthly' },
+  )
+  assert.deepEqual(trendView(history).weekly, [2.5, 3])
+  history.push({ ...sample(now, 14, 5), weeklyKind: 'weekly' })
+  const view = trendView(history)
+  assert.deepEqual(view.weekly, [5])
+  assert.deepEqual(view.rolling, [10, 11, 12, 13, 14])
+})
+
+test('a shared reset time does not carry the old plan into the exhaustion estimate', () => {
+  const now = Date.parse(RESET) - 3 * 60 * 60 * 1000
+  const history = Array.from({ length: 8 }, (_, i) => ({
+    ...sample(now - (7 - i) * 60_000, 70 + i, 40 + i),
+    weeklyKind: i < 2 ? 'weekly' : 'monthly',
+  }))
+  const early = trendView(history.slice(0, 6), 2, now)
+  assert.equal(early.weeklyHoursToExhaustion, null)
+  assert.ok(early.rollingHoursToExhaustion > 0)
+  assert.ok(trendView(history, 2, now).weeklyHoursToExhaustion > 0)
+})

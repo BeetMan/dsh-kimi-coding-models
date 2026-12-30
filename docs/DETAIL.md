@@ -45,9 +45,12 @@ Each context gets its own file, isolated per profile, the full quota endpoint (i
 and credential reference — the context id is a hash of those identifiers, so no API key or URL
 credential is persisted in plaintext; a context with no history starts empty, and separate Host
 processes never share one writable file. The returned curve overlays the freshest reading even
-between disk samples, so a forced refresh never shows a stale endpoint. The trend view shows the newest samples as a
-sparkline and projects the hours left until each window reaches 100% from the pace of the last two hours
-of the current quota cycle. A projection never exceeds the window's own reset time: when the pace would
+between disk samples, so a forced refresh never shows a stale endpoint.
+
+The trend view shows the newest samples as a sparkline and projects the hours left until each window
+reaches 100% from the pace of the last two hours of the current quota cycle. Switching between weekly
+and monthly quotas restarts the second window's sparkline and projection. The 5-hour history continues
+across the switch. A projection never exceeds the window's own reset time: when the pace would
 outrun the reset, no countdown is shown for that window. The projection needs at least six recent samples
 and a clearly rising slope, and appears in the panels, the chat popover, and the `kimi_coding_usage`
 report. Quota reads share a 60-second cache and a single in-flight request per context; pass

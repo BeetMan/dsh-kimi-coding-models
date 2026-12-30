@@ -30,6 +30,13 @@ export function appendSample(history, sample, now = Date.now()) {
 
 const RESET_KEY = { rollingPercent: 'rollingResetAt', weeklyPercent: 'weeklyResetAt' }
 
+/** Keep the uninterrupted run of the current quota kind. Older samples are weekly. */
+function currentSecondWindow(samples) {
+  const kind = samples.at(-1)?.weeklyKind ?? 'weekly'
+  const lastOther = samples.findLastIndex(item => (item.weeklyKind ?? 'weekly') !== kind)
+  return lastOther < 0 ? samples : samples.slice(lastOther + 1)
+}
+
 /**
  * Hours until a window reaches 100% at the pace of the last `windowMs` of
  * samples in the same quota cycle as the newest sample, by least-squares on
@@ -39,7 +46,8 @@ const RESET_KEY = { rollingPercent: 'rollingResetAt', weeklyPercent: 'weeklyRese
  */
 export function projectHoursToExhaustion(samples, field, now = Date.now(), windowMs = 2 * 60 * 60 * 1000) {
   const cutoff = now - windowMs
-  const recent = samples.filter(item => item.t >= cutoff)
+  let recent = samples.filter(item => item.t >= cutoff)
+  if (field === 'weeklyPercent') recent = currentSecondWindow(recent)
   if (recent.length < 6) return undefined
   const resetKey = RESET_KEY[field]
   const cycle = recent[recent.length - 1][resetKey]
@@ -78,7 +86,7 @@ export function trendView(samples, points = 60, now = Date.now()) {
   const round = value => Math.round(value * 10) / 10
   return {
     rolling: recent.map(item => round(item.rollingPercent)),
-    weekly: recent.map(item => round(item.weeklyPercent)),
+    weekly: currentSecondWindow(recent).map(item => round(item.weeklyPercent)),
     rollingHoursToExhaustion: projectHoursToExhaustion(samples, 'rollingPercent', now) ?? null,
     weeklyHoursToExhaustion: projectHoursToExhaustion(samples, 'weeklyPercent', now) ?? null,
   }

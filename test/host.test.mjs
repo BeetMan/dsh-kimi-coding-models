@@ -340,6 +340,36 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
     assert.equal(ratioOnly.weekly.durationMinutes, 43200)
   }
 
+  // A saved monthly reading and a forced refresh share the new series.
+  {
+    const R = '2026-12-30T04:25:03Z'
+    const RM = '2027-01-21T03:25:04Z'
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 180_000 })
+    try {
+      quotaBody = quotaPayload(10, 85, R, '2027-01-01T03:25:04Z')
+      await usage({ force: true })
+      t.mock.timers.tick(60_000)
+      quotaBody = {
+        usages: {
+          limit_5h: { used_ratio: 0.15, reset_time: R },
+          limit_month_total: { used_ratio: 0.55, reset_time: RM },
+        },
+      }
+      const monthly = await usage({ force: true })
+      const [report] = tools.get('kimi_coding_usage').output.render({}, monthly)
+      assert.match(report.text, /monthly quota: 55\.0% used, 45\/100 remaining;/)
+      assert.deepEqual(monthly.trend.rolling.slice(-2), [10, 15])
+      assert.deepEqual(monthly.trend.weekly, [55])
+      assert.equal((await readHistory()).at(-1).weeklyKind, 'monthly')
+      t.mock.timers.tick(10_000)
+      quotaBody.usages.limit_month_total.used_ratio = 0.56
+      const refreshed = await usage({ force: true })
+      assert.deepEqual(refreshed.trend.weekly, [55, 56])
+    } finally {
+      t.mock.timers.reset()
+    }
+  }
+
   // A same-millisecond reading replaces the curve endpoint.
   {
     const R = '2026-11-24T12:00:00.000Z'
