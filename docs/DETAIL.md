@@ -116,8 +116,9 @@ Open **Settings → Kimi Coding**.
   of them changes, synchronization returns the latest plan without writing and requires a fresh review.
 - The result lists every published model, marks missing or newly added models, and names every
   configured or currently served model that the write would remove. The result also displays its
-  catalog endpoint and check time. Catalog requests are bounded to 30 seconds and are cancelled
-  when the panel unmounts or its synchronization settings change.
+  catalog endpoint and check time. Switching tabs retains the last completed check. Leaving Overview
+  cancels an in-progress request and clears any pending removal confirmation. Catalog requests time
+  out after 30 seconds and are cancelled when synchronization settings change.
 
 ### Pinned models
 
@@ -125,13 +126,18 @@ Each row in **Model limits** carries a pin toggle. A pinned model survives synch
 live catalog no longer lists it: a configured entry keeps its fields, a served-only model drops to a bare
 entry, and neither appears in the removal report. The sync result names the pinned survivors, and the
 removal confirmation does not cover them. Pinning records the model id in the plugin configuration.
+Changing pins keeps the catalog comparison visible in Models. Check again to review the updated
+removal plan before syncing.
 
-The plugin also knows Kimi Code's official retirement schedule for `kimi-for-coding` (K2.8 Preview) and
-`kimi-for-coding-highspeed` (K2.7 Code Highspeed), announced for **2027-01-12 20:00 (UTC+8)**. While a
-scheduled model is still returned by the live catalog, **Model limits**, the sync result, and
-`kimi_coding_models` mark it **Retiring soon** and show the official notice (including the model-ID
-fallback change) with a link to Kimi's model documentation. Once the catalog stops listing it, the
-same warning becomes **Delisted**; the model stays configured only if it is pinned.
+### Model retirements
+
+**Model limits**, the sync result, and `kimi_coding_models` mark models **Retiring soon** while they
+remain in the catalog. The notices follow [Kimi's model overview](https://www.kimi.com/code/docs/en/kimi-code/models.html).
+
+| Models | Announced retirement |
+| --- | --- |
+| K2.8 Preview (`kimi-for-coding`) and K2.7 Code Highspeed (`kimi-for-coding-highspeed`) | 2027-01-12 at 20:00 (UTC+8) |
+| K3 (`k3`) and K3 256K (`k3-256k`) | Date pending |
 
 After a catalog check, any configured model absent from the live catalog is marked **Delisted** in
 **Model limits**, and pinned survivors also get a warning in the sync result and the
@@ -139,8 +145,8 @@ After a catalog check, any configured model absent from the live catalog is mark
 DSH's model selector — until the pin is removed and synchronization runs again. DSH's native model
 selector has no per-model status field, so the warning is surfaced in the plugin's Settings panel and
 tool output. The delisted status reflects the latest catalog check and is not persisted across a page
-reload; run **Check for updates** again to refresh it. The scheduled retiring-soon status comes from
-the bundled schedule and is shown whenever a configured model matches it, even before a check.
+reload; run **Check for updates** again to refresh it. Before a check, configured models in the
+table above display the bundled retirement notice.
 
 ### Per-model limits
 

@@ -411,11 +411,12 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
 
   // Models on the published retirement schedule that are still listed by the
   // live catalog are reported as retiring soon with the official notice.
-  listing = [{ id: 'kimi-for-coding' }, { id: 'kimi-for-coding-highspeed' }, { id: 'k3' }]
+  listing = [{ id: 'kimi-for-coding' }, { id: 'kimi-for-coding-highspeed' }, { id: 'k3' }, { id: 'k3-256k' }]
   const retiringPreview = await catalog({})
   const [retiringReport] = tools.get('kimi_coding_models').output.render({}, retiringPreview)
   assert.match(retiringReport.text, /Retiring soon: kimi-for-coding \(K2\.8 Preview\), kimi-for-coding-highspeed \(K2\.7 Code Highspeed\)/)
   assert.match(retiringReport.text, /Official notice: .*2027-01-12 at 20:00 \(UTC\+8\)/)
+  assert.match(retiringReport.text, /Retiring soon: k3 \(K3\), k3-256k \(K3 256K\)/)
   assert.match(retiringReport.text, /Notice source: https:\/\/www\.kimi\.com\/code\/docs\/en\/kimi-code\/models\.html/)
 
   // Once the catalog stops listing a pinned model, it is reported as delisted.
@@ -427,5 +428,8 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
   assert.deepEqual(delistedPreview.pinnedKept, ['kimi-for-coding'])
   const [delistedReport] = tools.get('kimi_coding_models').output.render({}, delistedPreview)
   assert.doesNotMatch(delistedReport.text, /Retiring soon: kimi-for-coding/)
+  assert.match(delistedReport.text, /Retiring soon: k3 \(K3\)/)
+  assert.match(delistedReport.text, /no retirement date/i)
+  assert.doesNotMatch(delistedReport.text, /2027-01-12|K2\.8/)
   assert.match(delistedReport.text, /Pinned but delisted \(calls may fail; unpin and sync to remove\): kimi-for-coding/)
 })

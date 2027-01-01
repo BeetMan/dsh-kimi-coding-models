@@ -8,7 +8,7 @@ A DeepSeek Harness bundle that keeps your profile's `kimi-coding` route in step 
 ## Features
 
 - **Live catalog sync** — compare the `kimi-coding` route against Kimi Coding's published models; sync manually, on startup, or on a configurable interval. Removals are confirmed before anything is written.
-- **Per-model limits** — edit each model's context window and output cap in a table. Unchanged fields inherit the catalog values; pinned models survive a sync even if the catalog drops them. Models with a published retirement schedule are marked **Retiring soon** with the official notice while still listed, and **Delisted** with a failure warning once the catalog drops them.
+- **Per-model limits** — edit each model's context window and output cap in a table. Unchanged fields inherit the catalog values; pinned models survive a sync even if the catalog drops them. Models announced for retirement are marked **Retiring soon** with a link to the official notice. A catalog check marks missing models **Delisted** and warns that calls may fail.
 - **Subscription quota** — 5-hour rolling plus weekly or monthly quota cards, with large percentages, reset countdowns, sampled trend sparklines and a pace-based exhaustion estimate. The cards change tone as usage climbs.
 - **Chat quota pill** — a compact indicator beside the chat input while the conversation uses `kimi-coding`. Pick one of **nine styles** in the Appearance tab, preview every style live, and open its detail popover for both windows.
 - **Tabbed settings** — **Overview**, **Models**, **Appearance**, **Settings** and **About**; the header carries a live status chip and unsaved changes stay visible with sticky save bars.
@@ -40,6 +40,8 @@ Replace `<profile>` with the profile you run (`desktop` for the desktop app, `we
 **Without the command line:** open **Plugins → Add plugin** in DeepSeek Harness, enter the package name or GitHub source above, then choose **Install** and **Enable now**.
 
 **During development**, install this directory through **Plugins → Add plugin** or the plugin manager's local-directory bundle installation.
+
+For local tests, run `npm install` and then `npm test`. The Settings tests use React and its test renderer as development dependencies. The Host integration test also needs a DSH runtime.
 
 ## Usage
 

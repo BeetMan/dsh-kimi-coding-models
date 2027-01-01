@@ -44,10 +44,16 @@ window.__ModuleLoader__.load({
      * of these ids it is "retiring soon"; once the catalog drops it, it is
      * delisted. Keep in sync with the schedule in index.js.
      */
-    const RETIRING_MODELS = Object.freeze({
-      'kimi-for-coding': Object.freeze({ name: 'K2.8 Preview' }),
-      'kimi-for-coding-highspeed': Object.freeze({ name: 'K2.7 Code Highspeed' }),
-    })
+    const RETIREMENTS = [
+      {
+        models: { 'kimi-for-coding': 'K2.8 Preview', 'kimi-for-coding-highspeed': 'K2.7 Code Highspeed' },
+        notice: 'retiringNotice',
+      },
+      {
+        models: { k3: 'K3', 'k3-256k': 'K3 256K' },
+        notice: 'retiringK3Notice',
+      },
+    ]
 
     const en = {
       nav: 'Kimi Coding',
@@ -91,6 +97,7 @@ window.__ModuleLoader__.load({
       retiringBadge: 'Retiring soon',
       retiringNoticeLabel: 'Official notice',
       retiringNoticeUrl: 'https://www.kimi.com/code/docs/en/kimi-code/models.html',
+      retiringK3Notice: 'No retirement date has been announced. Switch to K3.1 Pro or K3.2 Flash in advance.',
       retiringNotice: 'K2.8 Preview and K2.7 Code Highspeed will be retired from the Kimi Code Plan on 2027-01-12 at 20:00 (UTC+8). Please switch your sessions to K3.1 Pro, K3.2 Flash, or another available model in advance. Requests with a non-standard model ID may also fail with a request error instead of falling back to K2.8 Preview; enter an exact model ID from Model Overview rather than a model version name or a custom spelling.',
       unavailableBadge: 'Delisted',
       unavailableModelsHint: 'Based on the last catalog check, these models are no longer published and calls may fail. Pinned entries stay in the route and model selector until you unpin them and sync again; unpinned entries are removed on the next sync.',
@@ -253,6 +260,7 @@ window.__ModuleLoader__.load({
       retiringBadge: '即将下架',
       retiringNoticeLabel: '官方公告',
       retiringNoticeUrl: 'https://www.kimi.com/code/docs/kimi-code/models.html',
+      retiringK3Notice: '官方尚未公布具体下架日期。建议提前将会话切换至 K3.1 Pro 或 K3.2 Flash。',
       retiringNotice: 'K2.8 Preview、K2.7 Code Highspeed 将于 2027-01-12 20:00（UTC+8）从 Kimi Code Plan 中下线，请提前将会话切换至 K3.1 Pro/K3.2 Flash 等模型。当请求传入不符合标准的模型 ID 时，可能遇到请求报错，不再自动兜底到 K2.8 Preview；请按模型总览中的模型 ID 规范填写，不要填写模型版本名或自行拼写的名称。',
       unavailableBadge: '已下架',
       unavailableModelsHint: '根据最近一次目录检查，这些模型已下架，调用可能失败。已锁定的条目会继续保留在路由和模型选择器中，解锁并再次同步即可移除；未锁定的条目会在下次同步时移除。',
@@ -832,19 +840,23 @@ window.__ModuleLoader__.load({
           : h('path', { d: 'M8 11V7.5a4 4 0 0 1 7.9-0.8' }))
     }
 
-    function retirementOf(modelId) {
-      return Object.hasOwn(RETIRING_MODELS, modelId) ? RETIRING_MODELS[modelId] : undefined
+    function RetirementBadge({ t, id }) {
+      const group = RETIREMENTS.find(item => Object.hasOwn(item.models, id))
+      return group ? h('span', { style: styles.warningBadge, title: t(group.notice) }, t('retiringBadge')) : null
     }
 
-    function retirementLabel(modelId) {
-      const retirement = retirementOf(modelId)
-      return retirement === undefined ? modelId : `${modelId} (${retirement.name})`
-    }
-
-    function RetirementNotice({ t, ids }) {
+    function RetirementNotice({ t, models }) {
+      const notices = RETIREMENTS.map(group => {
+        const names = models.filter(model => Object.hasOwn(group.models, model.id))
+          .map(model => `${model.id} (${group.models[model.id]})`)
+        if (!names.length) return null
+        return h(React.Fragment, { key: group.notice },
+          h('strong', null, `${t('retiringBadge')}: ${names.join(', ')}`),
+          h('span', null, t(group.notice)))
+      })
+      if (!notices.some(Boolean)) return null
       return h('div', { role: 'status', style: styles.warningAlert },
-        h('strong', null, `${t('retiringBadge')}: ${ids.map(id => retirementLabel(id)).join(', ')}`),
-        h('span', null, t('retiringNotice')),
+        notices,
         h('a', {
           href: t('retiringNoticeUrl'), target: '_blank', rel: 'noopener noreferrer',
           style: styles.aboutLink,
@@ -852,19 +864,11 @@ window.__ModuleLoader__.load({
     }
 
     function SyncPanel(props) {
-      const { t, form } = props
-      const [state, setState] = React.useState({ busy: null, result: null, error: null, stale: false })
+      const { t, result, error } = props
+      const [operation, setOperation] = React.useState(null)
       const [confirmRemoval, setConfirmRemoval] = React.useState(false)
       const mounted = React.useRef(true)
       const activeController = React.useRef()
-      const config = React.useSyncExternalStore(
-        listener => form.subscribe(listener),
-        () => form.getSnapshot(),
-        () => form.getSnapshot(),
-      )
-      const contextKey = JSON.stringify([
-        config.value?.endpoint, config.value?.baseURL, config.value?.apiKeyEnv, config.value?.defaultMaxTokens,
-      ])
       React.useEffect(() => {
         mounted.current = true
         return () => {
@@ -872,43 +876,32 @@ window.__ModuleLoader__.load({
           activeController.current?.abort()
         }
       }, [])
-      React.useEffect(() => {
-        activeController.current?.abort()
-        setConfirmRemoval(false)
-        setState({ busy: null, result: null, error: null, stale: false })
-        props.onResult?.(null)
-      }, [contextKey])
       const run = async (kind) => {
         activeController.current?.abort()
         const controller = new AbortController()
         activeController.current = controller
-        const confirmation = kind === 'sync' ? state.result?.syncToken : undefined
+        const confirmation = kind === 'sync' ? result?.syncToken : undefined
         setConfirmRemoval(false)
-        setState(previous => ({ ...previous, busy: kind, error: null, stale: false }))
+        setOperation(kind)
         try {
-          const result = kind === 'sync'
+          const next = kind === 'sync'
             ? await props.sync(confirmation, controller.signal)
             : await props.check(controller.signal)
           if (mounted.current && activeController.current === controller) {
-            setState({ busy: null, result, error: null, stale: false })
-            props.onResult?.(result)
+            props.onResult(next)
           }
-        } catch (error) {
+        } catch (cause) {
           if (mounted.current && activeController.current === controller && !controller.signal.aborted) {
-            setState(previous => ({
-              ...previous, busy: null, stale: previous.result !== null,
-              error: error instanceof Error ? error.message : String(error),
-            }))
+            props.onResult(result, cause instanceof Error ? cause.message : String(cause))
           }
         } finally {
-          if (activeController.current === controller) activeController.current = undefined
+          if (activeController.current === controller) {
+            activeController.current = undefined
+            if (mounted.current) setOperation(null)
+          }
         }
       }
-      const result = state.result
-      const busy = state.busy !== null
-      const retiringSoon = result === null
-        ? []
-        : result.live.filter(model => retirementOf(model.id) !== undefined)
+      const busy = operation !== null
       const needsConfirmation = result !== null && !result.applied && result.changed && result.removed.length > 0
       const requestSync = () => {
         if (needsConfirmation && !confirmRemoval) {
@@ -927,23 +920,23 @@ window.__ModuleLoader__.load({
         h('p', { style: styles.hint }, t('syncWarning')),
         h('div', { style: styles.actions },
           h(Button, { type: 'button', disabled: busy, onClick: () => { void run('check') } },
-            t(state.busy === 'check' ? 'checking' : 'check')),
+            t(operation === 'check' ? 'checking' : 'check')),
           h(Button, {
             type: 'button', primary: true,
             disabled: busy || !result || result.applied || !result.changed, onClick: requestSync,
-          }, t(state.busy === 'sync' ? 'syncing' : confirmRemoval ? 'confirmSync' : 'sync'))),
+          }, t(operation === 'sync' ? 'syncing' : confirmRemoval ? 'confirmSync' : 'sync'))),
         h('div', { 'aria-live': 'polite' }, h('p', { style: styles.status }, summary)),
         result?.confirmationStale ? h('p', { role: 'alert', style: styles.error }, t('confirmationStale')) : null,
         confirmRemoval ? h('p', { role: 'alert', style: styles.error }, t('removalWarning')) : null,
-        state.error ? h('p', { role: 'alert', style: styles.error }, `${t('operationFailed')}: ${state.error}`) : null,
-        state.stale ? h('p', { style: styles.hint }, t('staleResult')) : null,
+        !busy && error ? h('p', { role: 'alert', style: styles.error }, `${t('operationFailed')}: ${error}`) : null,
+        !busy && error && result ? h('p', { style: styles.hint }, t('staleResult')) : null,
         result ? h(React.Fragment, null,
           h('div', { style: styles.footer }, `${t('endpoint')}: ${result.endpoint}`),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(result.checkedAt).toLocaleString(props.getLocale?.())}`),
           result.removed.length > 0 ? h('p', { style: styles.status }, `${t('removed')}: ${result.removed.join(', ')}`) : null,
           result.pinnedKept.length > 0 ? h('p', { role: 'status', style: styles.warningAlert },
             `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}. ${t('pinnedKeptHint')}`) : null,
-          retiringSoon.length > 0 ? h(RetirementNotice, { t, ids: retiringSoon.map(model => model.id) }) : null) : null)
+          h(RetirementNotice, { t, models: result.live })) : null)
     }
 
     function ModelSettingsPanel(props) {
@@ -964,10 +957,6 @@ window.__ModuleLoader__.load({
         ...(Array.isArray(props.syncResult?.removed) ? props.syncResult.removed : []),
       ])
       const unavailableModels = state.models.filter(model => unavailableIds.has(model.id))
-      const retiringIds = new Set(state.models
-        .filter(model => retirementOf(model.id) !== undefined && !unavailableIds.has(model.id))
-        .map(model => model.id))
-      const retiringModels = state.models.filter(model => retiringIds.has(model.id))
       const togglePin = async (id) => {
         const snapshot = form.getSnapshot()
         if (snapshot.status !== 'ready' || !snapshot.writable) return
@@ -1076,7 +1065,7 @@ window.__ModuleLoader__.load({
       return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-caps-title' },
         h('h2', { id: 'kimi-coding-caps-title', style: styles.heading }, t('modelCaps')),
         h('p', { style: styles.description }, t('modelCapsHint')),
-        retiringModels.length > 0 ? h(RetirementNotice, { t, ids: retiringModels.map(model => model.id) }) : null,
+        h(RetirementNotice, { t, models: state.models.filter(model => !unavailableIds.has(model.id)) }),
         unavailableModels.length > 0 ? h('div', { role: 'status', style: styles.warningAlert },
           h('strong', null, `${t('unavailableBadge')}: ${unavailableModels.map(model => model.name ?? model.id).join(', ')}`),
           h('span', null, t('unavailableModelsHint'))) : null,
@@ -1095,9 +1084,7 @@ window.__ModuleLoader__.load({
                   pinnedIds.has(model.id) ? h('span', { style: styles.badge }, t('pinnedBadge')) : null,
                   unavailableIds.has(model.id)
                     ? h('span', { style: styles.warningBadge, title: t('unavailableModelsHint') }, t('unavailableBadge'))
-                    : retiringIds.has(model.id)
-                      ? h('span', { style: styles.warningBadge, title: t('retiringNotice') }, t('retiringBadge'))
-                      : null),
+                    : h(RetirementBadge, { t, id: model.id })),
                 h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'contextWindow')),
                 h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'maxTokens')),
                 h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', justifyContent: 'center' } },
@@ -1127,8 +1114,7 @@ window.__ModuleLoader__.load({
             return h('div', { key: model.id, style: styles.modelRow },
               h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name),
               h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none' } },
-                retirementOf(model.id) !== undefined
-                  ? h('span', { style: styles.warningBadge, title: t('retiringNotice') }, t('retiringBadge')) : null,
+                h(RetirementBadge, { t, id: model.id }),
                 h('span', { style: styles.badge }, label)))
           }))) : null)
     }
@@ -1893,9 +1879,22 @@ window.__ModuleLoader__.load({
     }
 
     function KimiCodingSettings(props) {
-      const { t } = props
+      const { t, form } = props
       const [tab, setTab] = React.useState('overview')
-      const [syncResult, setSyncResult] = React.useState(null)
+      const config = React.useSyncExternalStore(
+        listener => form.subscribe(listener),
+        () => form.getSnapshot(),
+        () => form.getSnapshot(),
+      ).value
+      const contextKey = JSON.stringify([
+        config?.endpoint, config?.baseURL, config?.apiKeyEnv, config?.defaultMaxTokens,
+      ])
+      const [catalog, setCatalog] = React.useState(null)
+      React.useEffect(() => { setCatalog(null) }, [contextKey])
+      // Pins affect the proposed removals, but not which models the catalog listed.
+      const pins = JSON.stringify(config?.pinnedModels ?? [])
+      const plan = catalog?.pins === pins ? catalog : null
+      const syncResult = plan?.result ?? null
       const [usageResult, setUsageResult] = React.useState(null)
       const warnQuota = usageResult !== null
         && [usageResult.rolling, usageResult.weekly].some(window => window.usedPercent >= 90)
@@ -1908,8 +1907,11 @@ window.__ModuleLoader__.load({
         },
         tab === 'overview' ? h(React.Fragment, null,
           h(QuotaPanel, { ...props, onResult: setUsageResult }),
-          h(SyncPanel, { ...props, onResult: setSyncResult })) : null,
-        tab === 'models' ? h(ModelSettingsPanel, { ...props, syncResult }) : null,
+          h(SyncPanel, {
+            ...props, key: contextKey + pins, result: syncResult, error: plan?.error,
+            onResult: (result, error) => setCatalog({ result, error, pins }),
+          })) : null,
+        tab === 'models' ? h(ModelSettingsPanel, { ...props, syncResult: catalog?.result }) : null,
         tab === 'appearance' ? h(SettingsPanel, { ...props, section: 'appearance' }) : null,
         tab === 'settings' ? h(SettingsPanel, props) : null,
         tab === 'about' ? h(AboutPanel, { ...props, syncResult, usageResult }) : null))
