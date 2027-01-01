@@ -126,6 +126,14 @@ live catalog no longer lists it: a configured entry keeps its fields, a served-o
 entry, and neither appears in the removal report. The sync result names the pinned survivors, and the
 removal confirmation does not cover them. Pinning records the model id in the plugin configuration.
 
+After a catalog check, any configured model absent from the live catalog is marked **Delisted** in
+**Model limits**, and pinned survivors also get a warning in the sync result and the
+`kimi_coding_models` report that calls may fail. Pinned entries stay in the route — and therefore in
+DSH's model selector — until the pin is removed and synchronization runs again. DSH's native model
+selector has no per-model status field, so the warning is surfaced in the plugin's Settings panel and
+tool output. The status reflects the latest catalog check and is not persisted across a page reload;
+run **Check for updates** again to refresh it.
+
 ### Per-model limits
 
 **Model limits** lists the models in the profile's `kimi-coding` route — no network request is

@@ -510,7 +510,9 @@ function formatReport(value) {
         : 'The route already matches the live catalog.')
     }
   }
-  if (value.pinnedKept.length > 0) lines.push(`Pinned, kept although no longer published: ${value.pinnedKept.join(', ')}`)
+  if (value.pinnedKept.length > 0) {
+    lines.push(`Pinned, no longer in catalog (calls may fail; unpin and sync to remove): ${value.pinnedKept.join(', ')}`)
+  }
   return lines.join('\n')
 }
 
@@ -784,7 +786,8 @@ export async function apply(ctx, config) {
     name: 'kimi_coding_models',
     description: "Read Kimi Coding's live model catalog and compare it with this profile's kimi-coding route. "
       + 'With apply, write every published model into the route configuration so model selectors offer it. '
-      + 'Returns the live catalog, the models the route currently serves, and what changed.',
+      + 'Returns the live catalog, the models the route currently serves, and what changed. '
+      + 'Pinned entries missing from the live catalog are reported in pinnedKept as delisted and may fail when called.',
     parameters: {
       type: 'object',
       additionalProperties: false,

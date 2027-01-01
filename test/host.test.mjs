@@ -404,7 +404,7 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
   const pinnedPreview = await catalog({})
   assert.equal(pinnedPreview.applied, false)
   const [report] = tools.get('kimi_coding_models').output.render({}, pinnedPreview)
-  assert.match(report.text, /Pinned, kept although no longer published: local/)
+  assert.match(report.text, /Pinned, no longer in catalog \(calls may fail; unpin and sync to remove\): local/)
   // A stale confirmation from before the pin change no longer writes.
   const staleAfterPin = await ui(pinnedResult.syncToken)
   assert.equal(staleAfterPin.confirmationStale, true)

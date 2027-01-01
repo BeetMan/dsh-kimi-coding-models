@@ -77,7 +77,11 @@ window.__ModuleLoader__.load({
       pinModel: 'Pin: keep this model when synchronizing, even if the catalog drops it.',
       unpinModel: 'Unpin: let synchronization remove this model when the catalog drops it.',
       pinnedBadge: 'Pinned',
-      pinnedKept: 'Pinned, kept although no longer published',
+      pinnedKept: 'Pinned, no longer in catalog',
+      pinnedKeptHint: 'Calls may fail. Unpin and sync again to remove them.',
+      unavailableBadge: 'Delisted',
+      unavailableModels: 'No longer in the live catalog',
+      unavailableModelsHint: 'Based on the last catalog check, these models are no longer published and calls may fail. Pinned entries stay in the route and model selector until you unpin them and sync again; unpinned entries are removed on the next sync.',
       exhaustionSoon: 'At this pace, full in less than a minute',
       exhaustionMinutes: 'At this pace, full in ~{n} min',
       exhaustionHours: 'At this pace, full in ~{n}h',
@@ -232,7 +236,11 @@ window.__ModuleLoader__.load({
       pinModel: '锁定：同步时保留此模型，即使线上目录已下架。',
       unpinModel: '解锁：同步时若线上目录已下架则移除此模型。',
       pinnedBadge: '已锁定',
-      pinnedKept: '已锁定保留（线上已下架）',
+      pinnedKept: '已锁定但已下架',
+      pinnedKeptHint: '调用可能失败；解锁后再次同步即可移除。',
+      unavailableBadge: '已下架',
+      unavailableModels: '已不在线上目录',
+      unavailableModelsHint: '根据最近一次目录检查，这些模型已下架，调用可能失败。已锁定的条目会继续保留在路由和模型选择器中，解锁并再次同步即可移除；未锁定的条目会在下次同步时移除。',
       exhaustionSoon: '按当前速率，不到 1 分钟就会用尽',
       exhaustionMinutes: '按当前速率约 {n} 分钟后用尽',
       exhaustionHours: '按当前速率约 {n} 小时后用尽',
@@ -633,6 +641,12 @@ window.__ModuleLoader__.load({
         flex: 'none', padding: '2px 7px', borderRadius: 6, fontSize: 11,
         color: 'var(--dsw-alias-label-secondary)', background: 'var(--dsw-alias-interactive-bg-hover)',
       },
+      warningBadge: {
+        flex: 'none', padding: '2px 7px', borderRadius: 6, fontSize: 11,
+        color: 'var(--dsw-alias-state-warn-primary)',
+        background: 'var(--dsw-alias-interactive-bg-hover)',
+        border: '1px solid var(--dsw-alias-state-warn-primary)',
+      },
       quotaGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 },
       quotaCard: { display: 'grid', gap: 8, padding: 12, borderRadius: 9, background: 'var(--dsw-alias-interactive-bg-hover)' },
       quotaHead: { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, fontWeight: 500 },
@@ -890,7 +904,8 @@ window.__ModuleLoader__.load({
           h('div', { style: styles.footer }, `${t('endpoint')}: ${result.endpoint}`),
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(result.checkedAt).toLocaleString(props.getLocale?.())}`),
           result.removed.length > 0 ? h('p', { style: styles.status }, `${t('removed')}: ${result.removed.join(', ')}`) : null,
-          result.pinnedKept.length > 0 ? h('p', { style: styles.status }, `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}`) : null) : null)
+          result.pinnedKept.length > 0 ? h('p', { role: 'status', style: styles.warningAlert },
+            `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}. ${t('pinnedKeptHint')}`) : null) : null)
     }
 
     function ModelSettingsPanel(props) {
@@ -906,6 +921,11 @@ window.__ModuleLoader__.load({
         () => form.getSnapshot(),
       )
       const pinnedIds = new Set(Array.isArray(formSnap.value?.pinnedModels) ? formSnap.value.pinnedModels : [])
+      const unavailableIds = new Set([
+        ...(Array.isArray(props.syncResult?.pinnedKept) ? props.syncResult.pinnedKept : []),
+        ...(Array.isArray(props.syncResult?.removed) ? props.syncResult.removed : []),
+      ])
+      const unavailableModels = state.models.filter(model => unavailableIds.has(model.id))
       const togglePin = async (id) => {
         const snapshot = form.getSnapshot()
         if (snapshot.status !== 'ready' || !snapshot.writable) return
@@ -1014,6 +1034,9 @@ window.__ModuleLoader__.load({
       return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-caps-title' },
         h('h2', { id: 'kimi-coding-caps-title', style: styles.heading }, t('modelCaps')),
         h('p', { style: styles.description }, t('modelCapsHint')),
+        unavailableModels.length > 0 ? h('div', { role: 'status', style: styles.warningAlert },
+          h('strong', null, `${t('unavailableModels')}: ${unavailableModels.map(model => model.name ?? model.id).join(', ')}`),
+          h('span', null, t('unavailableModelsHint'))) : null,
         state.status === 'loading' ? h('p', { style: styles.status }, t('loading'))
           : state.models.length === 0
             ? state.error ? null : h('p', { style: styles.status }, t('modelCapsEmpty'))
@@ -1024,9 +1047,11 @@ window.__ModuleLoader__.load({
                 h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('maxOutput') }, t('tableMaxOut')),
                 h('span', { role: 'columnheader', style: styles.modelTableHead, title: t('tablePin') }, t('tablePin'))),
               state.models.map(model => h('div', { key: model.id, role: 'row', style: { display: 'contents' } },
-                h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', alignItems: 'center', gap: 6 } },
+                h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 } },
                   h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name ?? model.id),
-                  pinnedIds.has(model.id) ? h('span', { style: styles.badge }, t('pinnedBadge')) : null),
+                  pinnedIds.has(model.id) ? h('span', { style: styles.badge }, t('pinnedBadge')) : null,
+                  unavailableIds.has(model.id)
+                    ? h('span', { style: styles.warningBadge, title: t('unavailableModelsHint') }, t('unavailableBadge')) : null),
                 h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'contextWindow')),
                 h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'maxTokens')),
                 h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', justifyContent: 'center' } },
