@@ -58,6 +58,21 @@ const DEFAULT_MAX_TOKENS = 131_072
 const SUPPORTED_INPUTS = new Set(['text', 'image'])
 /** Credential-reference grammar accepted by the Settings panel. */
 const CREDENTIAL_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
+/**
+ * Announced Kimi Code retirements. While the live catalog still lists one of
+ * these model ids it is "retiring soon"; once the catalog drops it, it is
+ * delisted. Keep the ids and dated notice in sync with client.js.
+ */
+const RETIRING_MODELS = Object.freeze({
+  'kimi-for-coding': Object.freeze({ name: 'K2.8 Preview' }),
+  'kimi-for-coding-highspeed': Object.freeze({ name: 'K2.7 Code Highspeed' }),
+})
+const RETIREMENT_NOTICE_URL = 'https://www.kimi.com/code/docs/en/kimi-code/models.html'
+const RETIREMENT_NOTICE = 'K2.8 Preview and K2.7 Code Highspeed will be retired from the Kimi Code Plan on '
+  + '2027-01-12 at 20:00 (UTC+8). Please switch your sessions to K3.1 Pro, K3.2 Flash, or another available '
+  + 'model in advance. Requests with a non-standard model ID may also fail with a request error instead of '
+  + 'falling back to K2.8 Preview; enter an exact model ID from Model Overview rather than a model version '
+  + 'name or a custom spelling.'
 
 /**
  * HMR keeps the active reload transaction in an AsyncLocalStorage on its
@@ -493,6 +508,12 @@ function formatReport(value) {
     `Live: ${value.live.map(model => `${model.id} (${model.name})`).join(', ')}`,
     `Route ${value.provider} currently serves: ${value.served.length > 0 ? value.served.join(', ') : '(none)'}`,
   ]
+  const retiringSoon = value.live.filter(model => Object.hasOwn(RETIRING_MODELS, model.id))
+  if (retiringSoon.length > 0) {
+    lines.push(`Retiring soon: ${retiringSoon.map(model => `${model.id} (${RETIRING_MODELS[model.id].name})`).join(', ')}`)
+    lines.push(`Official notice: ${RETIREMENT_NOTICE}`)
+    lines.push(`Notice source: ${RETIREMENT_NOTICE_URL}`)
+  }
   if (value.applied) {
     lines.push(value.added.length > 0
       ? `Added to the route: ${value.added.join(', ')}`
@@ -511,7 +532,7 @@ function formatReport(value) {
     }
   }
   if (value.pinnedKept.length > 0) {
-    lines.push(`Pinned, no longer in catalog (calls may fail; unpin and sync to remove): ${value.pinnedKept.join(', ')}`)
+    lines.push(`Pinned but delisted (calls may fail; unpin and sync to remove): ${value.pinnedKept.join(', ')}`)
   }
   return lines.join('\n')
 }
@@ -787,6 +808,7 @@ export async function apply(ctx, config) {
     description: "Read Kimi Coding's live model catalog and compare it with this profile's kimi-coding route. "
       + 'With apply, write every published model into the route configuration so model selectors offer it. '
       + 'Returns the live catalog, the models the route currently serves, and what changed. '
+      + 'Live models with a scheduled Kimi Code retirement are reported as retiring soon with the official notice. '
       + 'Pinned entries missing from the live catalog are reported in pinnedKept as delisted and may fail when called.',
     parameters: {
       type: 'object',

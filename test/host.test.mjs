@@ -404,8 +404,28 @@ test('Host catalog and quota operations', { skip: !process.env.DSH_INSTALL_DIR &
   const pinnedPreview = await catalog({})
   assert.equal(pinnedPreview.applied, false)
   const [report] = tools.get('kimi_coding_models').output.render({}, pinnedPreview)
-  assert.match(report.text, /Pinned, no longer in catalog \(calls may fail; unpin and sync to remove\): local/)
+  assert.match(report.text, /Pinned but delisted \(calls may fail; unpin and sync to remove\): local/)
   // A stale confirmation from before the pin change no longer writes.
   const staleAfterPin = await ui(pinnedResult.syncToken)
   assert.equal(staleAfterPin.confirmationStale, true)
+
+  // Models on the published retirement schedule that are still listed by the
+  // live catalog are reported as retiring soon with the official notice.
+  listing = [{ id: 'kimi-for-coding' }, { id: 'kimi-for-coding-highspeed' }, { id: 'k3' }]
+  const retiringPreview = await catalog({})
+  const [retiringReport] = tools.get('kimi_coding_models').output.render({}, retiringPreview)
+  assert.match(retiringReport.text, /Retiring soon: kimi-for-coding \(K2\.8 Preview\), kimi-for-coding-highspeed \(K2\.7 Code Highspeed\)/)
+  assert.match(retiringReport.text, /Official notice: .*2027-01-12 at 20:00 \(UTC\+8\)/)
+  assert.match(retiringReport.text, /Notice source: https:\/\/www\.kimi\.com\/code\/docs\/en\/kimi-code\/models\.html/)
+
+  // Once the catalog stops listing a pinned model, it is reported as delisted.
+  profile = { providers: { 'kimi-coding': { models: [{ id: 'kimi-for-coding' }] } } }
+  config.pinnedModels = ['kimi-for-coding']
+  listing = [{ id: 'k3' }]
+  const delistedPreview = await catalog({})
+  assert.equal(delistedPreview.applied, false)
+  assert.deepEqual(delistedPreview.pinnedKept, ['kimi-for-coding'])
+  const [delistedReport] = tools.get('kimi_coding_models').output.render({}, delistedPreview)
+  assert.doesNotMatch(delistedReport.text, /Retiring soon: kimi-for-coding/)
+  assert.match(delistedReport.text, /Pinned but delisted \(calls may fail; unpin and sync to remove\): kimi-for-coding/)
 })

@@ -126,13 +126,21 @@ live catalog no longer lists it: a configured entry keeps its fields, a served-o
 entry, and neither appears in the removal report. The sync result names the pinned survivors, and the
 removal confirmation does not cover them. Pinning records the model id in the plugin configuration.
 
+The plugin also knows Kimi Code's official retirement schedule for `kimi-for-coding` (K2.8 Preview) and
+`kimi-for-coding-highspeed` (K2.7 Code Highspeed), announced for **2027-01-12 20:00 (UTC+8)**. While a
+scheduled model is still returned by the live catalog, **Model limits**, the sync result, and
+`kimi_coding_models` mark it **Retiring soon** and show the official notice (including the model-ID
+fallback change) with a link to Kimi's model documentation. Once the catalog stops listing it, the
+same warning becomes **Delisted**; the model stays configured only if it is pinned.
+
 After a catalog check, any configured model absent from the live catalog is marked **Delisted** in
 **Model limits**, and pinned survivors also get a warning in the sync result and the
 `kimi_coding_models` report that calls may fail. Pinned entries stay in the route — and therefore in
 DSH's model selector — until the pin is removed and synchronization runs again. DSH's native model
 selector has no per-model status field, so the warning is surfaced in the plugin's Settings panel and
-tool output. The status reflects the latest catalog check and is not persisted across a page reload;
-run **Check for updates** again to refresh it.
+tool output. The delisted status reflects the latest catalog check and is not persisted across a page
+reload; run **Check for updates** again to refresh it. The scheduled retiring-soon status comes from
+the bundled schedule and is shown whenever a configured model matches it, even before a check.
 
 ### Per-model limits
 

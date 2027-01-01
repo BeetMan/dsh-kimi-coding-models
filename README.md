@@ -8,7 +8,7 @@ A DeepSeek Harness bundle that keeps your profile's `kimi-coding` route in step 
 ## Features
 
 - **Live catalog sync** — compare the `kimi-coding` route against Kimi Coding's published models; sync manually, on startup, or on a configurable interval. Removals are confirmed before anything is written.
-- **Per-model limits** — edit each model's context window and output cap in a table. Unchanged fields inherit the catalog values; pinned models survive a sync even if the catalog drops them, and are clearly marked as delisted with a warning that calls may fail.
+- **Per-model limits** — edit each model's context window and output cap in a table. Unchanged fields inherit the catalog values; pinned models survive a sync even if the catalog drops them. Models with a published retirement schedule are marked **Retiring soon** with the official notice while still listed, and **Delisted** with a failure warning once the catalog drops them.
 - **Subscription quota** — 5-hour rolling plus weekly or monthly quota cards, with large percentages, reset countdowns, sampled trend sparklines and a pace-based exhaustion estimate. The cards change tone as usage climbs.
 - **Chat quota pill** — a compact indicator beside the chat input while the conversation uses `kimi-coding`. Pick one of **nine styles** in the Appearance tab, preview every style live, and open its detail popover for both windows.
 - **Tabbed settings** — **Overview**, **Models**, **Appearance**, **Settings** and **About**; the header carries a live status chip and unsaved changes stay visible with sticky save bars.
@@ -48,7 +48,7 @@ Open **Settings → Kimi Coding**:
 | Tab | What you can do |
 | --- | --- |
 | **Overview** | Read the quota cards, refresh quota, **Check for updates** and **Sync models now**. |
-| **Models** | Edit context windows and output caps; review the catalog comparison from your last check; pin models; see delisted pinned models flagged as unavailable. |
+| **Models** | Edit context windows and output caps; review the catalog comparison from your last check; pin models; see retiring-soon and delisted status warnings. |
 | **Appearance** | Toggle the chat pill, choose a style from the live preview cards, toggle its border. |
 | **Settings** | Platform preset, catalog and quota endpoints, route base URL, credential reference, default output cap, startup and interval sync. |
 | **About** | Package facts, links to the repository, docs and npm, and **Copy diagnostics** (hosts only, no secrets). |

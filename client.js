@@ -39,6 +39,15 @@ window.__ModuleLoader__.load({
         baseURL: 'https://api.kimi.ai/coding/v1',
       },
     }
+    /**
+     * Announced Kimi Code retirements. While the live catalog still lists one
+     * of these ids it is "retiring soon"; once the catalog drops it, it is
+     * delisted. Keep in sync with the schedule in index.js.
+     */
+    const RETIRING_MODELS = Object.freeze({
+      'kimi-for-coding': Object.freeze({ name: 'K2.8 Preview' }),
+      'kimi-for-coding-highspeed': Object.freeze({ name: 'K2.7 Code Highspeed' }),
+    })
 
     const en = {
       nav: 'Kimi Coding',
@@ -77,10 +86,13 @@ window.__ModuleLoader__.load({
       pinModel: 'Pin: keep this model when synchronizing, even if the catalog drops it.',
       unpinModel: 'Unpin: let synchronization remove this model when the catalog drops it.',
       pinnedBadge: 'Pinned',
-      pinnedKept: 'Pinned, no longer in catalog',
+      pinnedKept: 'Delisted but pinned',
       pinnedKeptHint: 'Calls may fail. Unpin and sync again to remove them.',
+      retiringBadge: 'Retiring soon',
+      retiringNoticeLabel: 'Official notice',
+      retiringNoticeUrl: 'https://www.kimi.com/code/docs/en/kimi-code/models.html',
+      retiringNotice: 'K2.8 Preview and K2.7 Code Highspeed will be retired from the Kimi Code Plan on 2027-01-12 at 20:00 (UTC+8). Please switch your sessions to K3.1 Pro, K3.2 Flash, or another available model in advance. Requests with a non-standard model ID may also fail with a request error instead of falling back to K2.8 Preview; enter an exact model ID from Model Overview rather than a model version name or a custom spelling.',
       unavailableBadge: 'Delisted',
-      unavailableModels: 'No longer in the live catalog',
       unavailableModelsHint: 'Based on the last catalog check, these models are no longer published and calls may fail. Pinned entries stay in the route and model selector until you unpin them and sync again; unpinned entries are removed on the next sync.',
       exhaustionSoon: 'At this pace, full in less than a minute',
       exhaustionMinutes: 'At this pace, full in ~{n} min',
@@ -236,10 +248,13 @@ window.__ModuleLoader__.load({
       pinModel: '锁定：同步时保留此模型，即使线上目录已下架。',
       unpinModel: '解锁：同步时若线上目录已下架则移除此模型。',
       pinnedBadge: '已锁定',
-      pinnedKept: '已锁定但已下架',
+      pinnedKept: '已下架但已锁定',
       pinnedKeptHint: '调用可能失败；解锁后再次同步即可移除。',
+      retiringBadge: '即将下架',
+      retiringNoticeLabel: '官方公告',
+      retiringNoticeUrl: 'https://www.kimi.com/code/docs/kimi-code/models.html',
+      retiringNotice: 'K2.8 Preview、K2.7 Code Highspeed 将于 2027-01-12 20:00（UTC+8）从 Kimi Code Plan 中下线，请提前将会话切换至 K3.1 Pro/K3.2 Flash 等模型。当请求传入不符合标准的模型 ID 时，可能遇到请求报错，不再自动兜底到 K2.8 Preview；请按模型总览中的模型 ID 规范填写，不要填写模型版本名或自行拼写的名称。',
       unavailableBadge: '已下架',
-      unavailableModels: '已不在线上目录',
       unavailableModelsHint: '根据最近一次目录检查，这些模型已下架，调用可能失败。已锁定的条目会继续保留在路由和模型选择器中，解锁并再次同步即可移除；未锁定的条目会在下次同步时移除。',
       exhaustionSoon: '按当前速率，不到 1 分钟就会用尽',
       exhaustionMinutes: '按当前速率约 {n} 分钟后用尽',
@@ -817,6 +832,25 @@ window.__ModuleLoader__.load({
           : h('path', { d: 'M8 11V7.5a4 4 0 0 1 7.9-0.8' }))
     }
 
+    function retirementOf(modelId) {
+      return Object.hasOwn(RETIRING_MODELS, modelId) ? RETIRING_MODELS[modelId] : undefined
+    }
+
+    function retirementLabel(modelId) {
+      const retirement = retirementOf(modelId)
+      return retirement === undefined ? modelId : `${modelId} (${retirement.name})`
+    }
+
+    function RetirementNotice({ t, ids }) {
+      return h('div', { role: 'status', style: styles.warningAlert },
+        h('strong', null, `${t('retiringBadge')}: ${ids.map(id => retirementLabel(id)).join(', ')}`),
+        h('span', null, t('retiringNotice')),
+        h('a', {
+          href: t('retiringNoticeUrl'), target: '_blank', rel: 'noopener noreferrer',
+          style: styles.aboutLink,
+        }, `${t('retiringNoticeLabel')} ↗`))
+    }
+
     function SyncPanel(props) {
       const { t, form } = props
       const [state, setState] = React.useState({ busy: null, result: null, error: null, stale: false })
@@ -872,6 +906,9 @@ window.__ModuleLoader__.load({
       }
       const result = state.result
       const busy = state.busy !== null
+      const retiringSoon = result === null
+        ? []
+        : result.live.filter(model => retirementOf(model.id) !== undefined)
       const needsConfirmation = result !== null && !result.applied && result.changed && result.removed.length > 0
       const requestSync = () => {
         if (needsConfirmation && !confirmRemoval) {
@@ -905,7 +942,8 @@ window.__ModuleLoader__.load({
           h('div', { style: styles.footer }, `${t('checkedAt')}: ${new Date(result.checkedAt).toLocaleString(props.getLocale?.())}`),
           result.removed.length > 0 ? h('p', { style: styles.status }, `${t('removed')}: ${result.removed.join(', ')}`) : null,
           result.pinnedKept.length > 0 ? h('p', { role: 'status', style: styles.warningAlert },
-            `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}. ${t('pinnedKeptHint')}`) : null) : null)
+            `${t('pinnedKept')}: ${result.pinnedKept.join(', ')}. ${t('pinnedKeptHint')}`) : null,
+          retiringSoon.length > 0 ? h(RetirementNotice, { t, ids: retiringSoon.map(model => model.id) }) : null) : null)
     }
 
     function ModelSettingsPanel(props) {
@@ -926,6 +964,10 @@ window.__ModuleLoader__.load({
         ...(Array.isArray(props.syncResult?.removed) ? props.syncResult.removed : []),
       ])
       const unavailableModels = state.models.filter(model => unavailableIds.has(model.id))
+      const retiringIds = new Set(state.models
+        .filter(model => retirementOf(model.id) !== undefined && !unavailableIds.has(model.id))
+        .map(model => model.id))
+      const retiringModels = state.models.filter(model => retiringIds.has(model.id))
       const togglePin = async (id) => {
         const snapshot = form.getSnapshot()
         if (snapshot.status !== 'ready' || !snapshot.writable) return
@@ -1034,8 +1076,9 @@ window.__ModuleLoader__.load({
       return h('section', { style: styles.card, 'aria-labelledby': 'kimi-coding-caps-title' },
         h('h2', { id: 'kimi-coding-caps-title', style: styles.heading }, t('modelCaps')),
         h('p', { style: styles.description }, t('modelCapsHint')),
+        retiringModels.length > 0 ? h(RetirementNotice, { t, ids: retiringModels.map(model => model.id) }) : null,
         unavailableModels.length > 0 ? h('div', { role: 'status', style: styles.warningAlert },
-          h('strong', null, `${t('unavailableModels')}: ${unavailableModels.map(model => model.name ?? model.id).join(', ')}`),
+          h('strong', null, `${t('unavailableBadge')}: ${unavailableModels.map(model => model.name ?? model.id).join(', ')}`),
           h('span', null, t('unavailableModelsHint'))) : null,
         state.status === 'loading' ? h('p', { style: styles.status }, t('loading'))
           : state.models.length === 0
@@ -1051,7 +1094,10 @@ window.__ModuleLoader__.load({
                   h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name ?? model.id),
                   pinnedIds.has(model.id) ? h('span', { style: styles.badge }, t('pinnedBadge')) : null,
                   unavailableIds.has(model.id)
-                    ? h('span', { style: styles.warningBadge, title: t('unavailableModelsHint') }, t('unavailableBadge')) : null),
+                    ? h('span', { style: styles.warningBadge, title: t('unavailableModelsHint') }, t('unavailableBadge'))
+                    : retiringIds.has(model.id)
+                      ? h('span', { style: styles.warningBadge, title: t('retiringNotice') }, t('retiringBadge'))
+                      : null),
                 h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'contextWindow')),
                 h('div', { role: 'cell', style: styles.modelTableCell }, limitField(model, 'maxTokens')),
                 h('div', { role: 'cell', style: { ...styles.modelTableCell, display: 'flex', justifyContent: 'center' } },
@@ -1080,7 +1126,10 @@ window.__ModuleLoader__.load({
             const label = added && props.syncResult.applied ? t('added') : served ? t('available') : t('missing')
             return h('div', { key: model.id, style: styles.modelRow },
               h('span', { style: { ...styles.modelName, minWidth: 0 }, title: model.id }, model.name),
-              h('span', { style: styles.badge }, label))
+              h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none' } },
+                retirementOf(model.id) !== undefined
+                  ? h('span', { style: styles.warningBadge, title: t('retiringNotice') }, t('retiringBadge')) : null,
+                h('span', { style: styles.badge }, label)))
           }))) : null)
     }
 
